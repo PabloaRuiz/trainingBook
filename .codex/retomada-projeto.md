@@ -19,7 +19,7 @@ O fluxo principal e o usuario preencher uma planilha de treino padronizada, impo
 2. Versionar o schema com Flyway ou Liquibase antes de adicionar tabelas/campos ou hospedar dados persistentes.
 3. Revisar contas legadas ja existentes em bancos antigos e definir um processo seguro de recuperacao/migracao.
 4. Evoluir as metricas para series, repeticoes, volume, aderencia e historico de execucao estruturados.
-5. Criar o repositorio remoto no GitHub e publicar o codigo sem incluir banco local ou arquivos pessoais.
+5. Automatizar verificacoes no GitHub e preparar a operacao de producao com banco, segredo, backups e recuperacao.
 
 ## Limites atuais das metricas
 
@@ -32,5 +32,5 @@ A metrica atual aceita apenas carga numerica simples, opcionalmente em kg. Serie
 - Frontend: 17 testes passaram; lint e build passaram com Node 24.22.3.
 - `npm ci` concluiu sem vulnerabilidades reportadas.
 - Backend: `./mvnw -Dskip.frontend=true test` — 21 testes passaram com Quarkus 3.40.1.2.
-- O repositorio Git local foi inicializado na branch `main`; `.gitignore` exclui banco local, PDFs e planilha pessoal. Ainda nao ha commit nem remoto.
+- O repositorio privado `PabloaRuiz/trainingBook` foi criado e a branch `main` esta publicada; `.gitignore` exclui banco local, PDFs e planilha pessoal.
 - A configuracao MCP do Quarkus foi habilitada em `~/.codex/config.toml`; as ferramentas nao foram carregadas nesta sessao e devem aparecer apos reinicio/recarregamento do ambiente.

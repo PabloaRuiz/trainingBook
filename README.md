@@ -75,4 +75,4 @@ O banco de producao esta configurado atualmente para H2 em arquivo sob `/data`. 
 
 ## Estado e proximos passos
 
-Os testes do backend e frontend, o lint e o build do frontend foram validados durante a retomada. Ainda falta validar o fluxo completo com uma planilha real preenchida. Proximas prioridades: versionar as migracoes, rever as configuracoes de producao e publicar o projeto em um repositorio Git remoto.
+Os testes do backend e frontend, o lint e o build do frontend foram validados durante a retomada. Ainda falta validar o fluxo completo com uma planilha real preenchida. O [plano de evolução e métricas](.codex/plano-evolucao-produto-metricas.md) descreve o estado atual, o resultado esperado e os critérios de aceite de cada etapa. O código está publicado no repositório privado `PabloaRuiz/trainingBook`.
