@@ -6,6 +6,28 @@ O perfil de produção usa H2 em arquivo no caminho `/data/trainingbook`. O dire
 
 O CI executa testes e builds a cada push para `main` e pull request direcionado à branch.
 
+## Imagem Docker para OCI
+
+O `Dockerfile` compila o frontend e o backend e os coloca na mesma imagem. As etapas de compilação usam a arquitetura da máquina de build; a imagem final pode ser gerada para a VM Arm64 Ampere A1:
+
+```sh
+docker buildx build --platform linux/arm64 --load -t trainingbook:oci-arm64 .
+```
+
+A imagem não define `TRAININGBOOK_AUTH_SECRET`. No servidor, mantenha esse valor em `/etc/trainingbook/app.env`, fora do repositório e da imagem, com permissões restritas. Monte o volume persistente da OCI em `/data/trainingbook` e execute:
+
+```sh
+docker run -d \
+  --name trainingbook \
+  --restart unless-stopped \
+  --env-file /etc/trainingbook/app.env \
+  -p 8080:8080 \
+  --mount type=bind,source=/data/trainingbook,target=/data \
+  trainingbook:oci-arm64
+```
+
+O arquivo de ambiente contém apenas `TRAININGBOOK_AUTH_SECRET=<valor-aleatorio>`. Não habilite o perfil `dev` no servidor; ele usa um valor de desenvolvimento conhecido. A imagem inclui o modelo XLSX e os arquivos estáticos do frontend.
+
 ## Cópia de segurança
 
 O app deve ser parado antes de copiar o banco para obter uma cópia consistente. Preserve permissões e armazene a cópia fora de `/data`, com acesso restrito:

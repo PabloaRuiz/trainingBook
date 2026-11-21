@@ -95,6 +95,8 @@ Em desenvolvimento, o perfil `dev` possui um segredo local para tokens. Em outro
 
 O banco de produção está configurado atualmente para H2 em arquivo sob `/data`. O schema usa migrações idempotentes numeradas durante a inicialização; faça cópias consistentes do arquivo H2 com a aplicação parada e teste a restauração antes de armazenar dados importantes. A persistência e a estratégia de backup de produção ainda precisam ser definidas antes da hospedagem.
 
+Para gerar e executar a imagem Docker ARM64 com frontend e backend juntos, siga o [guia de operação e recuperação](docs/operacao-e-backup.md#imagem-docker-para-oci).
+
 ## Estado e proximos passos
 
 O [plano de evolução e métricas](.codex/plano-evolucao-produto-metricas.md) descreve o estado atual e os critérios de aceite. O código está publicado no repositório privado `PabloaRuiz/trainingBook`.

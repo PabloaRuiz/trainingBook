@@ -12,6 +12,8 @@
 !frontend/tsconfig.node.json
 !frontend/vite.config.ts
 !frontend/index.html
+!frontend/public/
+!frontend/public/**
 !frontend/src/
 !frontend/src/**
 !frontend/img/

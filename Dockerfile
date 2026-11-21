@@ -1,4 +1,4 @@
-FROM node:24-bookworm-slim AS frontend-build
+FROM --platform=$BUILDPLATFORM node:24-bookworm-slim AS frontend-build
 
 WORKDIR /workspace
 
@@ -11,13 +11,14 @@ COPY frontend/tsconfig.json frontend/tsconfig.app.json frontend/tsconfig.node.js
 COPY frontend/vite.config.ts frontend/index.html ./frontend/
 COPY frontend/src ./frontend/src
 COPY frontend/img ./frontend/img
+COPY frontend/public ./frontend/public
 
 WORKDIR /workspace/frontend
 RUN npm ci \
     && npm run build:quarkus
 
 
-FROM maven:3.9.11-eclipse-temurin-25 AS backend-build
+FROM --platform=$BUILDPLATFORM maven:3.9.11-eclipse-temurin-25 AS backend-build
 
 WORKDIR /workspace
 
@@ -34,8 +35,6 @@ WORKDIR /app
 # The app listens on all interfaces.
 ENV QUARKUS_HTTP_HOST=0.0.0.0 \
     QUARKUS_HTTP_PORT=8080
-
-RUN mkdir -p /data
 
 COPY --from=backend-build /workspace/target/quarkus-app/ ./
 
