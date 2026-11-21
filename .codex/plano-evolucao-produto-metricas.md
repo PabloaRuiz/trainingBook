@@ -109,13 +109,13 @@ O estado “parcial” indica que já existem funcionalidades nessa área, mas o
 
 **Situação atual:** existem áreas de planejamento, treinos, métricas e técnicas, além de uma interface responsiva. O modelo de planilha está no repositório; o fluxo não oferece ainda uma orientação completa para quem começa do zero.
 
-**O que precisa ser feito:** facilitar o acesso ao modelo e às instruções; explicar os avisos com exemplos de correção; tornar claro quando a importação substituirá dados; revisar navegação, formulários e gráficos em telas pequenas.
+**O que precisa ser feito:** facilitar o acesso ao modelo e às instruções; explicar os avisos com exemplos de correção; tornar claro quando a importação substituirá dados; revisar navegação, formulários e gráficos em telas pequenas; adicionar ao README capturas atuais das telas de Planejamentos, Treinos, prévia de importação e Métricas, usando dados fictícios e imagens otimizadas em `docs/screenshots/`.
 
-**Como ficará:** uma pessoa poderá começar pela planilha, entender os campos, corrigir erros e chegar ao primeiro gráfico sem depender de instruções externas.
+**Como ficará:** uma pessoa poderá começar pela planilha, entender os campos, corrigir erros e chegar ao primeiro gráfico sem depender de instruções externas. O README também mostrará uma visão rápida das telas principais do aplicativo.
 
 **Como medir:** todos os arquivos inválidos dos cenários de teste recebem uma explicação acionável; validar o fluxo completo em desktop e celular; registrar problemas encontrados e corrigidos antes de considerar a etapa aceita.
 
-**Critérios de aceite:** concluir o fluxo de cadastro, planejamento, preenchimento, prévia, importação e leitura das métricas em desktop e celular.
+**Critérios de aceite:** concluir o fluxo de cadastro, planejamento, preenchimento, prévia, importação e leitura das métricas em desktop e celular; revisar as capturas para garantir legibilidade, dados fictícios e links corretos no README.
 
 ### 6. Preparar qualidade contínua e operação
 
