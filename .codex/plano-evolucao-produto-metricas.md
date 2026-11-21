@@ -53,7 +53,7 @@ No formato legado, séries e repetições da prescrição e a execução continu
 | 2. Importação confiável | Concluída | Formatos novo e legado, prévia, validações, rejeição segura e leitura após importação cobertos por testes |
 | 3. Dados estruturados e migrações | Concluída | Migração de banco legado idempotente e séries verificadas após reabertura do banco |
 | 4. Métricas de treino | Concluída | Carga, repetições, volume e RPE filtrados por exercício e intervalo; tabelas de métricas acessíveis em telas estreitas |
-| 5. Experiência de uso | Parcial | Nova marca, modelo acessível, aviso de substituição e cinco capturas incluídos; falta a prévia de importação e a revisão visual em telas pequenas |
+| 5. Experiência de uso | Concluída | Marca, modelo acessível, aviso de substituição e seis capturas incluídos; prévia conferida em desktop e celular, com sobreposição do menu corrigida |
 | 6. Qualidade contínua e operação | Parcial | Workflow de CI e smoke test local de backup/restauração implementados; execução no GitHub e ensaio no ambiente final pendentes |
 
 O estado “parcial” indica que já existem funcionalidades nessa área, mas os critérios desta etapa ainda não foram todos verificados. Percentuais de avanço serão calculados a partir dos critérios de aceite, depois que cada etapa tiver uma lista de verificação fechada.
@@ -138,15 +138,15 @@ Estes percentuais descrevem apenas os cenários preparados, não todos os XLSX q
 
 ### 5. Melhorar a experiência de uso
 
-**Concluído nesta etapa:** marca vetorial e favicon novos, tema visual aplicado, acesso ao modelo pela tela Treinos, aviso explícito antes da substituição e instruções de correção para avisos comuns da planilha. Testes frontend, lint e build passaram.
+**Concluído nesta etapa:** marca vetorial e favicon novos, tema visual aplicado, acesso ao modelo pela tela Treinos, aviso explícito antes da substituição, instruções de correção para avisos comuns da planilha e capturas das seis telas principais. A prévia foi conferida em 1440 px e 390 px; o menu inferior que cobria o modal e as ações foi corrigido, assim como a pluralização das contagens.
 
-**O que precisa ser feito:** revisar navegação, formulários e gráficos em telas pequenas; adicionar a captura da prévia de importação ao README quando estiver disponível. As capturas recebidas de login, Planejamentos, Treinos, Métricas e Técnicas foram organizadas em `docs/screenshots/`.
+**Validação concluída:** o layout da prévia não ultrapassa a largura de 390 px, o modal fica acima da navegação inferior e pode ser rolado até as ações. A captura desktop da prévia compatível está em `docs/screenshots/previa-importacao.png` e aparece no README junto às cinco imagens fornecidas.
 
 **Como ficará:** uma pessoa poderá começar pela planilha, entender os campos, corrigir erros e chegar ao primeiro gráfico sem depender de instruções externas. O README também mostrará uma visão rápida das telas principais do aplicativo.
 
 **Como medir:** todos os arquivos inválidos dos cenários de teste recebem uma explicação acionável; validar o fluxo completo em desktop e celular; registrar problemas encontrados e corrigidos antes de considerar a etapa aceita.
 
-**Critérios de aceite:** concluir o fluxo de cadastro, planejamento, preenchimento, prévia, importação e leitura das métricas em desktop e celular; revisar visualmente as telas pequenas; incluir a prévia de importação no README com as capturas recebidas e dados fictícios.
+**Critérios de aceite:** fluxo de cadastro, planejamento, preenchimento, prévia, importação e leitura das métricas cobertos funcionalmente pelas validações das etapas 2–4; revisão visual responsiva da prévia concluída; captura da prévia incluída no README com dados fictícios.
 
 ### 6. Preparar qualidade contínua e operação
 

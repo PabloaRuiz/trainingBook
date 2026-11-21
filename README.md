@@ -17,7 +17,7 @@ As imagens usam a conta e os dados fictícios de demonstração. Clique em uma c
   </tr>
   <tr>
     <td><strong>Técnicas</strong><br /><a href="docs/screenshots/tecnicas.png"><img src="docs/screenshots/tecnicas.png" alt="Biblioteca de técnicas de treino" width="460" /></a></td>
-    <td><strong>Prévia de importação</strong><br />Captura ainda pendente; não estava entre os arquivos recebidos.</td>
+    <td><strong>Prévia de importação</strong><br /><a href="docs/screenshots/previa-importacao.png"><img src="docs/screenshots/previa-importacao.png" alt="Prévia de importação com semanas e aviso de substituição" width="460" /></a><br /><a href="docs/screenshots/previa-importacao-mobile.png">Ver a mesma prévia no celular</a></td>
   </tr>
 </table>
 

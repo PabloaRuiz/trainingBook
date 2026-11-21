@@ -135,6 +135,7 @@ button {
   grid-column: 1 / -1;
   justify-content: center;
   width: 100%;
+  background: transparent;
 }
 
 .content {
@@ -647,7 +648,7 @@ select:focus {
 
 .modal-backdrop {
   position: fixed;
-  z-index: 20;
+  z-index: 40;
   inset: 0;
   display: grid;
   padding: 24px;

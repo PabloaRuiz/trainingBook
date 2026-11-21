@@ -477,8 +477,14 @@ export function TrainingPage() {
           <div className="import-preview">
             <div className="import-summary">
               <div>
-                <strong>{importState.preview.sessionCount} sessões</strong>
-                <span>{importState.preview.exerciseCount} exercícios</span>
+                <strong>
+                  {importState.preview.sessionCount}{' '}
+                  {importState.preview.sessionCount === 1 ? 'sessão' : 'sessões'}
+                </strong>
+                <span>
+                  {importState.preview.exerciseCount}{' '}
+                  {importState.preview.exerciseCount === 1 ? 'exercício' : 'exercícios'}
+                </span>
               </div>
               <div>
                 <strong>{importState.preview.weeksFound} semanas</strong>
@@ -510,7 +516,10 @@ export function TrainingPage() {
                   <div className="import-session-header">
                     <span className="pill">{dayLabels[session.dayOfWeek] || session.dayOfWeek}</span>
                     <strong>{session.name}</strong>
-                    <span>{session.exerciseCount} exercícios</span>
+                    <span>
+                      {session.exerciseCount}{' '}
+                      {session.exerciseCount === 1 ? 'exercício' : 'exercícios'}
+                    </span>
                   </div>
                   <ul className="import-exercise-list">
                     {session.exercises.map((exercise) => (
