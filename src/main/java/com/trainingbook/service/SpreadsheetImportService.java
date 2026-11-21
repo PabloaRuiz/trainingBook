@@ -1,9 +1,11 @@
 package com.trainingbook.service;
 
 import com.trainingbook.dominio.Exercise;
+import com.trainingbook.dominio.ExecutedSet;
 import com.trainingbook.dominio.Planning;
 import com.trainingbook.dominio.TrainingSession;
 import com.trainingbook.resource.dto.PlanningDtos.SpreadsheetImportExerciseResponse;
+import com.trainingbook.resource.dto.PlanningDtos.SpreadsheetImportSetResponse;
 import com.trainingbook.resource.dto.PlanningDtos.SpreadsheetImportPreviewResponse;
 import com.trainingbook.resource.dto.PlanningDtos.SpreadsheetImportSessionResponse;
 import com.trainingbook.service.importer.ImportedExerciseTemplate;
@@ -20,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.math.BigDecimal;
 
 @ApplicationScoped
 public class SpreadsheetImportService {
@@ -61,7 +64,7 @@ public class SpreadsheetImportService {
                 .filter(value -> value != null && !value.isBlank() && extractNumericLoad(value) == null)
                 .count();
         if (unrecognizedWeeklyValues > 0) {
-            alerts.add(unrecognizedWeeklyValues + " valor(es) semanal(is) serao preservados nas observacoes, mas nao entrarao na metrica de carga. Use formatos como '80 kg x 8 reps'.");
+            alerts.add(unrecognizedWeeklyValues + " valor(es) semanal(is) da planilha antiga serão preservados nas observações, mas não entrarão na métrica de carga. Para corrigir, use o modelo XLSX atual e preencha carga e repetições executadas em colunas próprias. Se usar o formato antigo, registre valores como '80 kg x 8 reps'.");
         }
 
         List<SpreadsheetImportSessionResponse> sessions = preview.sessions().stream()
@@ -73,7 +76,11 @@ public class SpreadsheetImportService {
                                 .map(exercise -> new SpreadsheetImportExerciseResponse(
                                         exercise.name(),
                                         exercise.category(),
-                                        exercise.prescription()
+                                        formatPrescription(exercise),
+                                        exercise.weekDetails(),
+                                        exercise.weeklySets().stream().map(sets -> sets.stream()
+                                                .map(set -> new SpreadsheetImportSetResponse(set.setNumber(), set.loadKg(), set.repetitions(), set.rpe(), set.notes()))
+                                                .toList()).toList()
                                 ))
                                 .toList()
                 ))
@@ -126,12 +133,28 @@ public class SpreadsheetImportService {
         return sessions;
     }
 
-    private Exercise buildExerciseForWeek(ImportedExerciseTemplate exercise, int weekIndex) {
+    Exercise buildExerciseForWeek(ImportedExerciseTemplate exercise, int weekIndex) {
+        if (!exercise.weeklySets().isEmpty()) {
+            List<ExecutedSet> executedSets = exercise.weeklySets().get(weekIndex).stream()
+                    .map(set -> new ExecutedSet(set.setNumber(), set.loadKg(), set.repetitions(), set.rpe(), set.notes()))
+                    .toList();
+            List<BigDecimal> recordedLoads = executedSets.stream().map(ExecutedSet::getLoadKg)
+                    .filter(java.util.Objects::nonNull).toList();
+            String averageLoad = recordedLoads.isEmpty() ? null : recordedLoads.stream().reduce(BigDecimal.ZERO, BigDecimal::add)
+                    .divide(BigDecimal.valueOf(recordedLoads.size()), 3, java.math.RoundingMode.HALF_UP)
+                    .stripTrailingZeros().toPlainString() + " kg";
+            Integer prescribedRepetitions = optionalPositiveInt(exercise.prescribedRepetitions());
+            return Exercise.imported(exercise.name(), exercise.prescribedSets(), prescribedRepetitions,
+                    averageLoad, exercise.prescriptionNotes(), exercise.category(), formatPrescription(exercise),
+                    exercise.prescribedLoadKg(), executedSets);
+        }
         String weekDetail = weekIndex < exercise.weekDetails().size() ? exercise.weekDetails().get(weekIndex) : "";
         return Exercise.imported(
                 exercise.name(),
+                null, null,
                 extractNumericLoad(weekDetail),
-                buildNotes(exercise, weekIndex)
+                buildNotes(exercise, weekIndex),
+                exercise.category(), exercise.prescribedRepetitions(), null, List.of()
         );
     }
 
@@ -151,11 +174,29 @@ public class SpreadsheetImportService {
         if (exercise.category() != null && !exercise.category().isBlank()) {
             lines.add("Categoria: " + exercise.category().trim());
         }
-        lines.add("Prescricao: " + exercise.prescription().trim());
+        lines.add("Prescricao: " + formatPrescription(exercise).trim());
         String weekDetail = weekIndex < exercise.weekDetails().size() ? exercise.weekDetails().get(weekIndex) : "";
         if (weekDetail != null && !weekDetail.isBlank()) {
             lines.add("Semana " + (weekIndex + 1) + ": " + weekDetail.trim());
         }
         return String.join("\n", lines);
+    }
+
+    private String formatPrescription(ImportedExerciseTemplate exercise) {
+        if (exercise.prescribedSets() == null) return exercise.prescribedRepetitions() == null ? "" : exercise.prescribedRepetitions();
+        String text = exercise.prescribedSets() + " x " + exercise.prescribedRepetitions();
+        if (exercise.prescribedLoadKg() != null) text += " @ " + exercise.prescribedLoadKg().stripTrailingZeros().toPlainString() + " kg";
+        if (exercise.prescriptionNotes() != null && !exercise.prescriptionNotes().isBlank()) text += " — " + exercise.prescriptionNotes();
+        return text;
+    }
+
+    private Integer optionalPositiveInt(String value) {
+        if (value == null || !value.trim().matches("\\d+")) return null;
+        try {
+            int parsed = Integer.parseInt(value.trim());
+            return parsed > 0 ? parsed : null;
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
     }
 }

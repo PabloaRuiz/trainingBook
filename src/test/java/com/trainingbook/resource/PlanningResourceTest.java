@@ -76,7 +76,14 @@ class PlanningResourceTest {
                           "sets":4,
                           "repetitions":8,
                           "load":"80 kg",
-                          "notes":"Manter a técnica"
+                        "notes":"Manter a técnica",
+                        "category":"Pernas",
+                        "prescription":"4 x 8",
+                        "prescribedLoadKg":100,
+                        "executedSets":[
+                          {"setNumber":1,"loadKg":95,"repetitions":8,"rpe":8},
+                          {"setNumber":2,"loadKg":90,"repetitions":10,"rpe":9}
+                        ]
                         }
                         """)
                 .when().post("/v1/plannings/" + planningId + "/weeks/" + weekId
@@ -102,6 +109,16 @@ class PlanningResourceTest {
                 .then()
                 .statusCode(200)
                 .body("sets", equalTo(5));
+
+        authenticated(token)
+                .when().get("/v1/plannings/" + planningId + "/metrics/training")
+                .then()
+                .statusCode(200)
+                .body("weeks[0].prescribedSets", equalTo(5))
+                .body("weeks[0].setsWithLoadAndRepetitions", equalTo(2))
+                .body("weeks[0].recordedVolumeKg", equalTo(1660.0f))
+                .body("weeks[0].volumeMayBePartial", equalTo(true))
+                .body("weeks[0].averageRpe", equalTo(8.5f));
 
         authenticated(token)
                 .when().get("/v1/plannings?title=Four week cycle")
@@ -236,25 +253,42 @@ class PlanningResourceTest {
                 .statusCode(200)
                 .body("compatible", equalTo(true))
                 .body("weeksFound", equalTo(7))
-                .body("sessionCount", equalTo(3))
-                .body("exerciseCount", equalTo(22))
-                .body("sessions", hasSize(3))
-                .body("sessions[0].exerciseCount", equalTo(8));
+                .body("sessionCount", equalTo(1))
+                .body("exerciseCount", equalTo(1))
+                .body("sessions", hasSize(1))
+                .body("sessions[0].exerciseCount", equalTo(1))
+                .body("sessions[0].name", equalTo("Treino A"))
+                .body("sessions[0].dayOfWeek", equalTo("MONDAY"))
+                .body("sessions[0].exercises[0].category", equalTo("Pernas"))
+                .body("sessions[0].exercises[0].prescription", equalTo("3 x 8–10 @ 70 kg — Manter amplitude e controle"))
+                .body("sessions[0].exercises[0].weeklySets[0]", hasSize(3))
+                .body("sessions[0].exercises[0].weeklySets[0][0].setNumber", equalTo(1))
+                .body("sessions[0].exercises[0].weeklySets[0][0].loadKg", equalTo(null))
+                .body("sessions[0].exercises[0].weeklySets[0][0].repetitions", equalTo(null));
 
         authenticated(token)
                 .multiPart("file", spreadsheet)
                 .when().post("/v1/plannings/" + planningId + "/spreadsheet-import")
                 .then()
                 .statusCode(200)
-                .body("totalSessions", equalTo(21))
+                .body("totalSessions", equalTo(7))
                 .body("completedSessions", equalTo(0))
                 .body("progressPercentage", equalTo(0))
                 .body("weeks", hasSize(7))
-                .body("weeks[0].sessions", hasSize(3))
+                .body("weeks[0].sessions", hasSize(1))
                 .body("weeks[0].sessions[0].completed", equalTo(false))
-                .body("weeks[0].sessions[0].exercises", hasSize(8))
-                .body("weeks[0].sessions[0].exercises[0].sets", equalTo(null))
-                .body("weeks[0].sessions[0].exercises[0].notes", notNullValue());
+                .body("weeks[0].sessions[0].exercises", hasSize(1))
+                .body("weeks[0].sessions[0].exercises[0].sets", equalTo(3))
+                .body("weeks[0].sessions[0].exercises[0].executedSets", hasSize(3))
+                .body("weeks[0].sessions[0].exercises[0].category", equalTo("Pernas"))
+                .body("weeks[0].sessions[0].exercises[0].prescription", equalTo("3 x 8–10 @ 70 kg — Manter amplitude e controle"));
+
+        authenticated(token)
+                .when().get("/v1/plannings/" + planningId)
+                .then()
+                .statusCode(200)
+                .body("weeks[0].sessions[0].exercises[0].category", equalTo("Pernas"))
+                .body("weeks[0].sessions[0].exercises[0].executedSets", hasSize(3));
     }
 
     @Test
@@ -275,12 +309,32 @@ class PlanningResourceTest {
                 .statusCode(201)
                 .extract().path("id");
 
+        String weekId = authenticated(token)
+                .when().get("/v1/plannings/" + planningId)
+                .then()
+                .statusCode(200)
+                .extract().path("weeks[0].id");
+        authenticated(token)
+                .contentType(ContentType.JSON)
+                .body("{\"name\":\"Sessao original\",\"dayOfWeek\":\"MONDAY\"}")
+                .when().post("/v1/plannings/" + planningId + "/weeks/" + weekId + "/sessions")
+                .then()
+                .statusCode(201);
+
         authenticated(token)
                 .multiPart("file", spreadsheet)
                 .when().post("/v1/plannings/" + planningId + "/spreadsheet-import")
                 .then()
                 .statusCode(400)
                 .body("message", equalTo("Spreadsheet week count must match the planning weeks."));
+
+        authenticated(token)
+                .when().get("/v1/plannings/" + planningId)
+                .then()
+                .statusCode(200)
+                .body("totalSessions", equalTo(1))
+                .body("weeks[0].sessions", hasSize(1))
+                .body("weeks[0].sessions[0].name", equalTo("Sessao original"));
     }
 
     @Test

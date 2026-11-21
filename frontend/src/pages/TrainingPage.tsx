@@ -211,8 +211,11 @@ export function TrainingPage() {
               ))}
             </select>
           </label>
-          <label className="import-label">
-            Importação
+          <div className="import-label">
+            <span className="control-label">Importação</span>
+            <a className="button subtle template-download" href="/modelo-treino.xlsx" download>
+              Baixar modelo XLSX
+            </a>
             <button
               className="button secondary"
               type="button"
@@ -233,7 +236,8 @@ export function TrainingPage() {
                 event.currentTarget.value = ''
               }}
             />
-          </label>
+            <small className="template-help">A prévia aparece antes de qualquer substituição.</small>
+          </div>
         </div>
       </header>
 
@@ -323,9 +327,11 @@ export function TrainingPage() {
                       <thead>
                         <tr>
                           <th>Exercício</th>
+                          <th>Categoria</th>
                           <th>Séries</th>
-                          <th>Reps</th>
-                          <th>Carga</th>
+                          <th>Reps prescritas</th>
+                          <th>Carga prescrita</th>
+                          <th>Execução por série</th>
                           <th>Observações</th>
                           <th aria-label="Ações" />
                         </tr>
@@ -336,9 +342,15 @@ export function TrainingPage() {
                             <td>
                               <strong>{exercise.name}</strong>
                             </td>
+                            <td>{exercise.category || '—'}</td>
                             <td>{exercise.sets ?? '—'}</td>
-                            <td>{exercise.repetitions ?? '—'}</td>
-                            <td>{exercise.load || '—'}</td>
+                            <td>{exercise.prescription?.match(/\d+\s*[–-]\s*\d+/)?.[0] || exercise.repetitions || '—'}</td>
+                            <td>{exercise.prescribedLoadKg ? `${exercise.prescribedLoadKg} kg` : exercise.load || '—'}</td>
+                            <td>{exercise.executedSets?.some((set) => set.loadKg !== null && set.repetitions !== null)
+                              ? exercise.executedSets?.map((set) => set.loadKg !== null && set.repetitions !== null
+                                  ? `S${set.setNumber}: ${set.loadKg} kg × ${set.repetitions}${set.rpe === null ? '' : ` (RPE ${set.rpe})`}`
+                                  : null).filter(Boolean).join(' · ')
+                              : '—'}</td>
                             <td>{exercise.notes || '—'}</td>
                             <td>
                               <div className="inline-actions">
@@ -402,12 +414,16 @@ export function TrainingPage() {
                             <dd>{exercise.sets ?? '—'}</dd>
                           </div>
                           <div>
-                            <dt>Reps</dt>
-                            <dd>{exercise.repetitions ?? '—'}</dd>
+                            <dt>Reps prescritas</dt>
+                            <dd>{exercise.prescription?.match(/\d+\s*[–-]\s*\d+/)?.[0] || exercise.repetitions || '—'}</dd>
                           </div>
                           <div>
-                            <dt>Carga</dt>
-                            <dd>{exercise.load || '—'}</dd>
+                            <dt>Carga prescrita</dt>
+                            <dd>{exercise.prescribedLoadKg ? `${exercise.prescribedLoadKg} kg` : exercise.load || '—'}</dd>
+                          </div>
+                          <div>
+                            <dt>Execução</dt>
+                            <dd>{exercise.executedSets?.filter((set) => set.loadKg !== null && set.repetitions !== null).length || '—'} série(s) registrada(s)</dd>
                           </div>
                           <div>
                             <dt>Observações</dt>
@@ -469,16 +485,20 @@ export function TrainingPage() {
                 <span>Planejamento com {importState.preview.planningWeeks} semanas</span>
               </div>
             </div>
+            <div className="import-replacement-note" role="note">
+              <strong>Antes de confirmar:</strong> esta importação substituirá as sessões atuais deste planejamento.
+              Cancelar mantém todos os dados salvos. Confira as semanas e os exercícios abaixo.
+            </div>
             {!importState.preview.compatible && (
               <div className="alert error">
                 A planilha tem {importState.preview.weeksFound} semanas, mas o planejamento tem{' '}
-                {importState.preview.planningWeeks}.
+                {importState.preview.planningWeeks}. Ajuste a quantidade de semanas na planilha ou crie um planejamento com o mesmo total e gere a prévia novamente.
               </div>
             )}
             {importState.preview.alerts.length > 0 && (
               <div className="import-alerts">
                 {importState.preview.alerts.map((alert) => (
-                  <div className="alert" key={alert}>
+                  <div className="alert import-alert" role="status" key={alert}>
                     {alert}
                   </div>
                 ))}
@@ -497,6 +517,30 @@ export function TrainingPage() {
                       <li key={`${session.name}-${exercise.name}`}>
                         <strong>{exercise.name}</strong>
                         <span>{exercise.prescription}</span>
+                        {(exercise.weeklySets?.length || 0) > 0 ? (
+                          <details className="import-week-details">
+                            <summary>Conferir séries por semana</summary>
+                            {exercise.weeklySets?.map((sets, index) => (
+                              <p key={index}>
+                                <b>Semana {index + 1}:</b>{' '}
+                                {sets.map((set) => {
+                                  const hasResult = set.loadKg !== null && set.repetitions !== null
+                                  const result = hasResult
+                                    ? `${set.loadKg} kg × ${set.repetitions} reps`
+                                    : 'sem execução registrada'
+                                  return `S${set.setNumber}: ${result}${set.rpe === null ? '' : `, RPE ${set.rpe}`}`
+                                }).join(' · ')}
+                              </p>
+                            ))}
+                          </details>
+                        ) : exercise.weekDetails?.some(Boolean) ? (
+                          <details className="import-week-details">
+                            <summary>Conferir valores semanais</summary>
+                            {exercise.weekDetails?.map((detail, index) => detail && (
+                              <p key={index}><b>Semana {index + 1}:</b> {detail}</p>
+                            ))}
+                          </details>
+                        ) : null}
                       </li>
                     ))}
                   </ul>

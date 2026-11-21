@@ -1,6 +1,7 @@
 package com.trainingbook.service;
 
 import com.trainingbook.dominio.Exercise;
+import com.trainingbook.dominio.ExecutedSet;
 import com.trainingbook.dominio.Planning;
 import com.trainingbook.dominio.PlanningWeek;
 import com.trainingbook.dominio.TrainingSession;
@@ -8,12 +9,15 @@ import com.trainingbook.dominio.User;
 import com.trainingbook.repository.PlanningRepository;
 import com.trainingbook.resource.dto.PlanningDtos.ExerciseRequest;
 import com.trainingbook.resource.dto.PlanningDtos.ExerciseResponse;
+import com.trainingbook.resource.dto.PlanningDtos.ExecutedSetRequest;
+import com.trainingbook.resource.dto.PlanningDtos.ExecutedSetResponse;
 import com.trainingbook.resource.dto.PlanningDtos.LoadProgressionResponse;
 import com.trainingbook.resource.dto.PlanningDtos.PlanningRequest;
 import com.trainingbook.resource.dto.PlanningDtos.PlanningResponse;
 import com.trainingbook.resource.dto.PlanningDtos.SessionCompletionRequest;
 import com.trainingbook.resource.dto.PlanningDtos.SessionRequest;
 import com.trainingbook.resource.dto.PlanningDtos.SessionResponse;
+import com.trainingbook.resource.dto.PlanningDtos.TrainingMetricsResponse;
 import com.trainingbook.resource.dto.PlanningDtos.SpreadsheetImportPreviewResponse;
 import com.trainingbook.resource.dto.PlanningDtos.WeekRequest;
 import com.trainingbook.resource.dto.PlanningDtos.WeekResponse;
@@ -32,17 +36,20 @@ public class PlanningService {
     private final SpreadsheetImportService spreadsheetImportService;
     private final LoadProgressionService loadProgressionService;
     private final CurrentUserService currentUserService;
+    private final TrainingMetricsService trainingMetricsService;
 
     public PlanningService(
             PlanningRepository repository,
             SpreadsheetImportService spreadsheetImportService,
             LoadProgressionService loadProgressionService,
-            CurrentUserService currentUserService
+            CurrentUserService currentUserService,
+            TrainingMetricsService trainingMetricsService
     ) {
         this.repository = repository;
         this.spreadsheetImportService = spreadsheetImportService;
         this.loadProgressionService = loadProgressionService;
         this.currentUserService = currentUserService;
+        this.trainingMetricsService = trainingMetricsService;
     }
 
     @Transactional
@@ -138,6 +145,7 @@ public class PlanningService {
                 request.load(),
                 request.notes()
         );
+        exercise.updateDetails(request.category(), request.prescription(), request.prescribedLoadKg(), toExecutedSets(request.executedSets()));
         session.getExercises().add(exercise);
         repository.flush();
         return toResponse(exercise);
@@ -155,6 +163,9 @@ public class PlanningService {
         TrainingSession session = requireSession(requireWeek(requirePlanning(planningId, user), weekId), sessionId);
         Exercise exercise = requireExercise(session, exerciseId);
         exercise.update(request.name(), request.sets(), request.repetitions(), request.load(), request.notes());
+        if (request.category() != null || request.prescription() != null || request.prescribedLoadKg() != null || request.executedSets() != null) {
+            exercise.updateDetails(request.category(), request.prescription(), request.prescribedLoadKg(), toExecutedSets(request.executedSets()));
+        }
         return toResponse(exercise);
     }
 
@@ -201,6 +212,12 @@ public class PlanningService {
     public LoadProgressionResponse getLoadProgression(UUID planningId) {
         User user = currentUserService.requireUser();
         return loadProgressionService.buildProgression(requirePlanning(planningId, user));
+    }
+
+    @Transactional
+    public TrainingMetricsResponse getTrainingMetrics(UUID planningId) {
+        User user = currentUserService.requireUser();
+        return trainingMetricsService.buildMetrics(requirePlanning(planningId, user));
     }
 
     private Planning requirePlanning(UUID id, User user) {
@@ -267,7 +284,20 @@ public class PlanningService {
                 exercise.getSets(),
                 exercise.getRepetitions(),
                 exercise.getLoad(),
-                exercise.getNotes()
+                exercise.getNotes(),
+                exercise.getCategory(),
+                exercise.getPrescription(),
+                exercise.getPrescribedLoadKg(),
+                exercise.getExecutedSets().stream().map(set -> new ExecutedSetResponse(
+                        set.getId(), set.getSetNumber(), set.getLoadKg(), set.getRepetitions(), set.getRpe(), set.getNotes()
+                )).toList()
         );
+    }
+
+    private List<ExecutedSet> toExecutedSets(List<ExecutedSetRequest> sets) {
+        if (sets == null) return List.of();
+        return sets.stream().map(set -> new ExecutedSet(
+                set.setNumber(), set.loadKg(), set.repetitions(), set.rpe(), set.notes()
+        )).toList();
     }
 }

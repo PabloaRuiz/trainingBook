@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 112" role="img" aria-labelledby="title desc">
+  <title id="title">TrainingBook</title>
+  <desc id="desc">Livro aberto com halteres e o nome TrainingBook.</desc>
+  <defs>
+    <linearGradient id="page" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9af2ca" />
+      <stop offset="1" stop-color="#48c99a" />
+    </linearGradient>
+  </defs>
+  <g transform="translate(8 8)">
+    <rect width="96" height="96" rx="26" fill="#122a38" />
+    <path d="M20 30c13-5 25-2 28 3v42c-5-6-16-8-28-3V30Z" fill="url(#page)" />
+    <path d="M76 30c-13-5-25-2-28 3v42c5-6 16-8 28-3V30Z" fill="#e6f7ef" />
+    <path d="M48 33v42" fill="none" stroke="#122a38" stroke-linecap="round" stroke-width="4" />
+    <path d="M28 22h40M36 17v10M60 17v10M48 18v8" fill="none" stroke="#f4b35e" stroke-linecap="round" stroke-width="4" />
+    <circle cx="28" cy="22" r="4" fill="#f4b35e" />
+    <circle cx="68" cy="22" r="4" fill="#f4b35e" />
+  </g>
+  <text x="124" y="59" fill="#f4f8f6" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="39" font-weight="760" letter-spacing="-1.8">Training<tspan fill="#76ddb2">Book</tspan></text>
+  <text x="126" y="84" fill="#9ab4ae" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600" letter-spacing="2.1">PLANEJE · REGISTRE · EVOLUA</text>
+</svg>

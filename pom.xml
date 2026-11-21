@@ -70,6 +70,12 @@
             <artifactId>rest-assured</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>net.bytebuddy</groupId>
+            <artifactId>byte-buddy</artifactId>
+            <version>1.18.8</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>

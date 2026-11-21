@@ -3,6 +3,7 @@ package com.trainingbook.resource.dto;
 import com.trainingbook.dominio.PlanningPhase;
 
 import java.time.DayOfWeek;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -28,9 +29,16 @@ public final class PlanningDtos {
             Integer sets,
             Integer repetitions,
             String load,
-            String notes
+            String notes,
+            String category,
+            String prescription,
+            BigDecimal prescribedLoadKg,
+            List<ExecutedSetRequest> executedSets
     ) {
     }
+
+    public record ExecutedSetRequest(Integer setNumber, BigDecimal loadKg, Integer repetitions, BigDecimal rpe, String notes) {}
+    public record ExecutedSetResponse(UUID id, Integer setNumber, BigDecimal loadKg, Integer repetitions, BigDecimal rpe, String notes) {}
 
     public record PlanningResponse(
             UUID id,
@@ -67,7 +75,11 @@ public final class PlanningDtos {
             Integer sets,
             Integer repetitions,
             String load,
-            String notes
+            String notes,
+            String category,
+            String prescription,
+            BigDecimal prescribedLoadKg,
+            List<ExecutedSetResponse> executedSets
     ) {
     }
 
@@ -93,9 +105,13 @@ public final class PlanningDtos {
     public record SpreadsheetImportExerciseResponse(
             String name,
             String category,
-            String prescription
+            String prescription,
+            List<String> weekDetails,
+            List<List<SpreadsheetImportSetResponse>> weeklySets
     ) {
     }
+
+    public record SpreadsheetImportSetResponse(Integer setNumber, BigDecimal loadKg, Integer repetitions, BigDecimal rpe, String notes) {}
 
     public record LoadProgressionResponse(
             UUID planningId,
@@ -129,4 +145,25 @@ public final class PlanningDtos {
             String reason
     ) {
     }
+
+    public record TrainingMetricsResponse(UUID planningId, List<TrainingMetricsWeekResponse> weeks,
+                                          List<TrainingExerciseWeekResponse> exerciseWeeks) {}
+    public record TrainingMetricsWeekResponse(
+            Integer weekNumber,
+            Integer prescribedSets,
+            Integer setsWithLoadAndRepetitions,
+            BigDecimal recordedVolumeKg,
+            boolean volumeMayBePartial,
+            BigDecimal averageRpe,
+            Integer setsWithRpe,
+            Integer prescribedRepetitions,
+            Integer executedRepetitions,
+            BigDecimal repetitionAdherencePercentage
+    ) {}
+    public record TrainingExerciseWeekResponse(Integer weekNumber, String exerciseName,
+                                               Integer prescribedRepetitions, Integer executedRepetitions,
+                                               BigDecimal repetitionAdherencePercentage,
+                                               Integer prescribedSets, Integer setsWithLoadAndRepetitions,
+                                               BigDecimal recordedVolumeKg, boolean volumeMayBePartial,
+                                               BigDecimal averageRpe, Integer setsWithRpe) {}
 }

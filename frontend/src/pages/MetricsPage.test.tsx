@@ -11,7 +11,10 @@ const planning = {
   totalSessions: 2,
   completedSessions: 1,
   progressPercentage: 50,
-  weeks: [],
+  weeks: [
+    { id: 'w1', weekNumber: 1, phase: 'BASE', sessions: [] },
+    { id: 'w2', weekNumber: 2, phase: 'BASE', sessions: [] },
+  ],
 }
 
 const metrics = {
@@ -91,6 +94,26 @@ describe('MetricsPage', () => {
           headers: { 'Content-Type': 'application/json' },
         }),
       )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ planningId: 'p1', weeks: [{
+          weekNumber: 1,
+          prescribedSets: 3,
+          setsWithLoadAndRepetitions: 2,
+          recordedVolumeKg: 480,
+          volumeMayBePartial: true,
+          averageRpe: 8.5,
+          setsWithRpe: 2,
+          prescribedRepetitions: 24,
+          executedRepetitions: 16,
+          repetitionAdherencePercentage: 66.67,
+        }], exerciseWeeks: [
+          { weekNumber: 1, exerciseName: 'Agachamento', prescribedRepetitions: 24, executedRepetitions: 16, repetitionAdherencePercentage: 66.67, prescribedSets: 3, setsWithLoadAndRepetitions: 2, recordedVolumeKg: 480, volumeMayBePartial: true, averageRpe: 8.5, setsWithRpe: 2 },
+          { weekNumber: 1, exerciseName: 'Supino', prescribedRepetitions: 20, executedRepetitions: 18, repetitionAdherencePercentage: 90, prescribedSets: 2, setsWithLoadAndRepetitions: 2, recordedVolumeKg: 900, volumeMayBePartial: false, averageRpe: 7.5, setsWithRpe: 2 },
+        ] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
 
     render(<MetricsPage />)
 
@@ -98,11 +121,18 @@ describe('MetricsPage', () => {
     expect(screen.getByText('50%')).toBeInTheDocument()
     expect(screen.getByText('Treino A')).toBeInTheDocument()
     expect(screen.getByText('RPE 8')).toBeInTheDocument()
+    expect(screen.getByText('480 (parcial)')).toBeInTheDocument()
+    expect(screen.getAllByText('66,7%')).toHaveLength(2)
+    await user.selectOptions(screen.getByLabelText('Até a semana'), '1')
+    expect(screen.getByText('1 ponto(s) no período')).toBeInTheDocument()
 
     await user.selectOptions(screen.getByLabelText('Selecionar exercício'), 'Supino')
 
     expect(await screen.findByRole('img', { name: /Supino/i })).toBeInTheDocument()
     expect(screen.getByText('Treino C')).toBeInTheDocument()
     expect(screen.getByText('80 kg')).toBeInTheDocument()
+    expect(screen.getByText('900')).toBeInTheDocument()
+    expect(screen.getByText('7,5')).toBeInTheDocument()
+    expect(screen.queryByText('480')).not.toBeInTheDocument()
   })
 })

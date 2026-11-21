@@ -149,7 +149,7 @@ describe('TrainingPage', () => {
   })
 
   it('gera prévia da planilha antes de importar', async () => {
-    vi.spyOn(globalThis, 'fetch')
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(
         new Response(JSON.stringify([planning]), {
           status: 200,
@@ -196,6 +196,8 @@ describe('TrainingPage', () => {
 
     render(<TrainingPage />)
 
+    expect(await screen.findByRole('link', { name: 'Baixar modelo XLSX' })).toHaveAttribute('href', '/modelo-treino.xlsx')
+
     const input = (await screen.findByLabelText('Importar planilha')) as HTMLInputElement
     await user.upload(input, file)
 
@@ -204,5 +206,10 @@ describe('TrainingPage', () => {
     expect(dialog).toBeInTheDocument()
     expect(within(dialog).getByText('Sessão importada')).toBeInTheDocument()
     expect(within(dialog).getAllByText('2 exercícios').length).toBeGreaterThan(0)
+    expect(within(dialog).getByText(/esta importação substituirá as sessões atuais/)).toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByRole('dialog', { name: 'Prévia da importação' })).not.toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledTimes(3)
   })
 })

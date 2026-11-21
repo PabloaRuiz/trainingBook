@@ -10,6 +10,7 @@ import type {
   Session,
   SessionInput,
   SpreadsheetImportPreview,
+  TrainingMetrics,
   Week,
   WeekInput,
 } from '../types'
@@ -124,6 +125,8 @@ export const planningApi = {
     }),
   getLoadProgression: (planningId: string) =>
     request<LoadProgression>(`${BASE_URL}/${planningId}/metrics/load-progression`),
+  getTrainingMetrics: (planningId: string) =>
+    request<TrainingMetrics>(`${BASE_URL}/${planningId}/metrics/training`),
 }
 
 export const authApi = {

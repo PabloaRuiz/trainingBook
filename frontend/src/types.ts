@@ -5,6 +5,19 @@ export interface Exercise {
   repetitions: number | null
   load: string | null
   notes: string | null
+  category: string | null
+  prescription: string | null
+  prescribedLoadKg: number | null
+  executedSets: ExecutedSet[]
+}
+
+export interface ExecutedSet {
+  id: string
+  setNumber: number
+  loadKg: number | null
+  repetitions: number | null
+  rpe: number | null
+  notes: string | null
 }
 
 export interface Session {
@@ -43,6 +56,16 @@ export interface SpreadsheetImportExercisePreview {
   name: string
   category: string
   prescription: string
+  weekDetails: string[]
+  weeklySets: SpreadsheetImportSetPreview[][]
+}
+
+export interface SpreadsheetImportSetPreview {
+  setNumber: number
+  loadKg: number | null
+  repetitions: number | null
+  rpe: number | null
+  notes: string | null
 }
 
 export interface SpreadsheetImportSessionPreview {
@@ -89,6 +112,39 @@ export interface LoadProgression {
   planningId: string
   exercises: LoadProgressionExercise[]
   ignoredLoads: IgnoredLoad[]
+}
+
+export interface TrainingMetricsWeek {
+  weekNumber: number
+  prescribedSets: number
+  setsWithLoadAndRepetitions: number
+  recordedVolumeKg: number | null
+  volumeMayBePartial: boolean
+  averageRpe: number | null
+  setsWithRpe: number
+  prescribedRepetitions: number
+  executedRepetitions: number
+  repetitionAdherencePercentage: number | null
+}
+
+export interface TrainingExerciseWeek {
+  weekNumber: number
+  exerciseName: string
+  prescribedRepetitions: number
+  executedRepetitions: number
+  repetitionAdherencePercentage: number | null
+  prescribedSets: number
+  setsWithLoadAndRepetitions: number
+  recordedVolumeKg: number | null
+  volumeMayBePartial: boolean
+  averageRpe: number | null
+  setsWithRpe: number
+}
+
+export interface TrainingMetrics {
+  planningId: string
+  weeks: TrainingMetricsWeek[]
+  exerciseWeeks: TrainingExerciseWeek[]
 }
 
 export interface AuthResponse {

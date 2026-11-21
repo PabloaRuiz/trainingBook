@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router'
 import { useAuth } from '../context/AuthContext'
+import logo from '../../img/trainingbook-logo.svg'
 
 const links = [
   { to: '/', label: 'Planejamentos', icon: DashboardIcon },
@@ -118,6 +119,9 @@ export function Layout() {
     <div className="app-shell">
       <aside className="sidebar">
         <div className="sidebar-main">
+          <NavLink className="sidebar-brand" to="/" aria-label="TrainingBook, início">
+            <img src={logo} alt="TrainingBook" />
+          </NavLink>
           {state.status === 'authenticated' && (
             <div className="sidebar-user">
               <div>
@@ -151,6 +155,9 @@ export function Layout() {
         )}
       </aside>
       <main className="content">
+        <NavLink className="mobile-brand" to="/" aria-label="TrainingBook, início">
+          <img src={logo} alt="TrainingBook" />
+        </NavLink>
         <Outlet />
       </main>
       <nav className="mobile-nav" aria-label="Navegação principal">

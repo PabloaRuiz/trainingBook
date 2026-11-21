@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { planningApi } from '../services/api'
 import { planningSelection } from '../services/selection'
-import type { LoadProgression, LoadProgressionExercise, Planning } from '../types'
+import type { LoadProgression, LoadProgressionExercise, Planning, TrainingMetrics } from '../types'
 
 const dayLabels: Record<string, string> = {
   MONDAY: 'Segunda-feira',
@@ -55,7 +55,10 @@ export function MetricsPage() {
   const [plannings, setPlannings] = useState<Planning[]>([])
   const [planning, setPlanning] = useState<Planning | null>(null)
   const [metrics, setMetrics] = useState<LoadProgression | null>(null)
+  const [trainingMetrics, setTrainingMetrics] = useState<TrainingMetrics | null>(null)
   const [selectedExercise, setSelectedExercise] = useState('')
+  const [weekFrom, setWeekFrom] = useState(1)
+  const [weekTo, setWeekTo] = useState(Number.POSITIVE_INFINITY)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
@@ -77,13 +80,15 @@ export function MetricsPage() {
   async function loadMetrics(planningId: string) {
     setError('')
     try {
-      const [currentPlanning, currentMetrics] = await Promise.all([
+      const [currentPlanning, currentMetrics, currentTrainingMetrics] = await Promise.all([
         planningApi.get(planningId),
         planningApi.getLoadProgression(planningId),
+        planningApi.getTrainingMetrics(planningId),
       ])
 
       setPlanning(currentPlanning)
       setMetrics(currentMetrics)
+      setTrainingMetrics(currentTrainingMetrics)
       setSelectedExercise((current) => {
         if (currentMetrics.exercises.some((item) => item.exerciseName === current)) return current
         return currentMetrics.exercises[0]?.exerciseName || ''
@@ -102,9 +107,12 @@ export function MetricsPage() {
 
   const selectedSeries =
     metrics?.exercises.find((exercise) => exercise.exerciseName === selectedExercise) || null
-  const chartCoordinates = selectedSeries ? buildChartCoordinates(selectedSeries.points) : []
-  const peakLoad = selectedSeries ? Math.max(...selectedSeries.points.map((point) => point.numericLoad)) : 0
+  const visiblePoints = selectedSeries?.points.filter((point) => point.weekNumber >= weekFrom && point.weekNumber <= weekTo) || []
+  const chartCoordinates = selectedSeries ? buildChartCoordinates(visiblePoints) : []
+  const peakLoad = visiblePoints.length ? Math.max(...visiblePoints.map((point) => point.numericLoad)) : 0
   const exerciseOptions = metrics?.exercises || []
+  const exerciseWeekMetrics = trainingMetrics?.exerciseWeeks.filter((item) => item.exerciseName === selectedExercise && item.weekNumber >= weekFrom && item.weekNumber <= weekTo) || []
+  const repetitionTrend = exerciseWeekMetrics
 
   if (loading) return <div className="empty-state">Carregando métricas...</div>
 
@@ -129,6 +137,18 @@ export function MetricsPage() {
                   {item.title}
                 </option>
               ))}
+            </select>
+          </label>
+          <label>
+            Da semana
+            <select aria-label="Semana inicial" value={weekFrom} onChange={(event) => setWeekFrom(Number(event.target.value))}>
+              {(planning?.weeks || []).map((week) => <option key={week.weekNumber} value={week.weekNumber}>S{week.weekNumber}</option>)}
+            </select>
+          </label>
+          <label>
+            Até a semana
+            <select aria-label="Semana final" value={Number.isFinite(weekTo) ? weekTo : planning?.numberOfWeeks || 1} onChange={(event) => setWeekTo(Number(event.target.value))}>
+              {(planning?.weeks || []).map((week) => <option key={week.weekNumber} value={week.weekNumber}>S{week.weekNumber}</option>)}
             </select>
           </label>
           <label>
@@ -177,8 +197,8 @@ export function MetricsPage() {
             </article>
             <article className="metrics-stat-card">
               <span className="pill">Maior carga</span>
-              <strong>{selectedSeries ? formatLoad(peakLoad) : '—'}</strong>
-              <p>{selectedSeries ? `pico registrado em ${selectedSeries.exerciseName}` : 'selecione um exercício'}</p>
+              <strong>{visiblePoints.length > 0 ? formatLoad(peakLoad) : '—'}</strong>
+              <p>{visiblePoints.length > 0 ? `pico registrado em ${selectedSeries?.exerciseName}` : 'sem carga nesse período'}</p>
             </article>
           </section>
 
@@ -187,13 +207,16 @@ export function MetricsPage() {
               <section className="metrics-chart-panel">
                 <div className="metrics-chart-header">
                   <div>
-                    <span className="eyebrow">Progressão de carga</span>
+                    <span className="eyebrow">Carga média por semana</span>
                     <h2>{selectedSeries.exerciseName}</h2>
                   </div>
-                  <span className="result-count">{selectedSeries.points.length} ponto(s) no gráfico</span>
+                  <span className="result-count">{visiblePoints.length} ponto(s) no período</span>
                 </div>
                 <div className="metrics-chart-wrap">
-                  <svg
+                  {visiblePoints.length === 0 ? (
+                    <div className="empty-state compact">Sem registros de carga para este exercício e período.</div>
+                  ) : (
+                    <svg
                     className="metrics-chart"
                     viewBox={`0 0 ${chartWidth} ${chartHeight}`}
                     role="img"
@@ -213,8 +236,8 @@ export function MetricsPage() {
                       y2={chartHeight - chartPadding.bottom}
                       className="chart-axis"
                     />
-                    <polyline fill="none" points={buildChartPoints(selectedSeries.points)} className="chart-line" />
-                    {selectedSeries.points.map((point, index) => {
+                    <polyline fill="none" points={buildChartPoints(visiblePoints)} className="chart-line" />
+                    {visiblePoints.map((point, index) => {
                       const coordinates = chartCoordinates[index] || [0, 0]
                       const x = coordinates[0]
                       const y = coordinates[1]
@@ -236,7 +259,8 @@ export function MetricsPage() {
                         </g>
                       )
                     })}
-                  </svg>
+                    </svg>
+                  )}
                 </div>
               </section>
 
@@ -244,7 +268,7 @@ export function MetricsPage() {
                 <div className="section-heading">
                   <div>
                     <h2>Pontos usados no gráfico</h2>
-                    <p>Registro por semana e sessão para conferir a origem de cada carga.</p>
+                    <p>O ponto usa a média das cargas das séries registradas naquela semana e sessão.</p>
                   </div>
                 </div>
                 <div className="exercise-table-wrap">
@@ -259,7 +283,7 @@ export function MetricsPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {selectedSeries.points.map((point) => (
+                      {visiblePoints.map((point) => (
                         <tr key={`${point.weekNumber}-${point.sessionName}-${point.rawLoad}`}>
                           <td>Semana {point.weekNumber}</td>
                           <td>{point.sessionName}</td>
@@ -279,6 +303,44 @@ export function MetricsPage() {
               <p>Este planejamento ainda não possui exercícios com carga em formato numérico simples.</p>
             </div>
           )}
+
+          <section className="metrics-table-panel">
+            <div className="section-heading"><div><h2>Repetições por semana</h2><p>Execução comparada à meta prescrita para {selectedExercise || 'o exercício selecionado'}.</p></div></div>
+            <div className="exercise-table-wrap"><table><thead><tr><th>Semana</th><th>Meta prescrita</th><th>Executadas</th><th>Aderência</th></tr></thead><tbody>
+              {repetitionTrend.map((item) => <tr key={`${item.weekNumber}-${item.exerciseName}`}><td>Semana {item.weekNumber}</td><td>{item.prescribedRepetitions}</td><td>{item.executedRepetitions || '—'}</td><td>{item.repetitionAdherencePercentage === null ? '—' : `${formatLoad(item.repetitionAdherencePercentage)}%`}</td></tr>)}
+              {repetitionTrend.length === 0 && <tr><td colSpan={4}>Sem prescrição estruturada ou execução registrada neste período.</td></tr>}
+            </tbody></table></div>
+          </section>
+
+          <section className="metrics-table-panel">
+            <div className="section-heading">
+              <div>
+                <h2>Volume e esforço — {selectedExercise || 'exercício'}</h2>
+                <p>Volume soma carga × repetições e RPE é a média das séries informadas, somente para este exercício e período.</p>
+              </div>
+            </div>
+            <div className="exercise-table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Semana</th><th>Séries prescritas</th><th>Séries registradas</th><th>Repetições (exec./meta)</th><th>Aderência</th><th>Volume (kg)</th><th>RPE médio</th><th>Registros de RPE</th></tr>
+                </thead>
+                <tbody>
+                  {exerciseWeekMetrics.map((item) => (
+                    <tr key={item.weekNumber}>
+                      <td>Semana {item.weekNumber}</td>
+                      <td>{item.prescribedSets}</td>
+                      <td>{item.setsWithLoadAndRepetitions}</td>
+                      <td>{item.executedRepetitions}/{item.prescribedRepetitions}</td>
+                      <td>{item.repetitionAdherencePercentage === null ? '—' : `${formatLoad(item.repetitionAdherencePercentage)}%`}</td>
+                      <td>{item.recordedVolumeKg === null ? '—' : `${formatLoad(item.recordedVolumeKg)}${item.volumeMayBePartial ? ' (parcial)' : ''}`}</td>
+                      <td>{item.averageRpe === null ? '—' : formatLoad(item.averageRpe)}</td>
+                      <td>{item.setsWithRpe}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
 
           <section className="metrics-ignored-panel">
             <div className="section-heading">

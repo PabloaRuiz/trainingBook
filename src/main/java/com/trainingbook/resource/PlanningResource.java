@@ -8,6 +8,7 @@ import com.trainingbook.resource.dto.PlanningDtos.PlanningResponse;
 import com.trainingbook.resource.dto.PlanningDtos.SessionCompletionRequest;
 import com.trainingbook.resource.dto.PlanningDtos.SessionRequest;
 import com.trainingbook.resource.dto.PlanningDtos.SessionResponse;
+import com.trainingbook.resource.dto.PlanningDtos.TrainingMetricsResponse;
 import com.trainingbook.resource.dto.PlanningDtos.SpreadsheetImportPreviewResponse;
 import com.trainingbook.resource.dto.PlanningDtos.WeekRequest;
 import com.trainingbook.resource.dto.PlanningDtos.WeekResponse;
@@ -187,5 +188,11 @@ public class PlanningResource {
     @Path("/{planningId}/metrics/load-progression")
     public LoadProgressionResponse getLoadProgression(@PathParam("planningId") UUID planningId) {
         return service.getLoadProgression(planningId);
+    }
+
+    @GET
+    @Path("/{planningId}/metrics/training")
+    public TrainingMetricsResponse getTrainingMetrics(@PathParam("planningId") UUID planningId) {
+        return service.getTrainingMetrics(planningId);
     }
 }

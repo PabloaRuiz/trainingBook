@@ -28,19 +28,20 @@ As metas se aplicam a cenários controlados e ao formato de planilha documentado
 
 ## Estado atual do fluxo da planilha
 
-O modelo de exemplo contém sessões por dia, categoria, exercício, prescrição e colunas semanais. O usuário pode preencher uma semana com carga, repetições, RPE ou observações.
+O modelo atual contém uma tabela com uma linha por série prescrita em cada semana. O contrato está em [formato-planilha-treino-v1.md](formato-planilha-treino-v1.md). O importador também mantém compatibilidade com o XLSX legado.
 
 O importador atualmente:
 
 - aceita `.xlsx` de até 5 MB e exige que as semanas da planilha correspondam às do planejamento;
-- reconhece sessões pelo dia da semana e lê categoria, exercício, prescrição e colunas `Semana N`;
-- mostra uma prévia com sessões, exercícios, prescrições, contagens, compatibilidade de semanas e alertas;
+- reconhece o formato estruturado e o legado;
+- valida campos numéricos, RPE, semanas, duplicidade de série e prescrição repetida entre linhas;
+- mostra uma prévia com exercícios, valores semanais e séries antes da confirmação;
 - pede confirmação antes de substituir as sessões existentes;
-- preserva a prescrição e o conteúdo semanal nas observações do exercício;
+- persiste categorias e prescrição separadas dos resultados estruturados por série no novo formato;
 - extrai uma carga numérica de formatos como `80 kg x 8 reps` para alimentar o gráfico de carga;
 - alerta quando um conteúdo semanal não pode ser interpretado como carga.
 
-Hoje, séries e repetições da prescrição não são armazenadas em campos estruturados na importação. Carga, repetições e RPE executados também não têm campos semanais próprios. O gráfico mostra cargas numéricas por exercício e semana, enquanto as observações livres não viram pontos. O fluxo ainda não foi validado de ponta a ponta com uma planilha preenchida pelo usuário.
+No formato legado, séries e repetições da prescrição e a execução continuam em texto/observações. No formato v1, a prescrição é separada e cada série importada tem carga, repetições e RPE opcionais em campos próprios. O gráfico legado ainda usa a primeira carga numérica do exercício; as métricas semanais de volume e RPE leem as séries estruturadas. Ainda falta um fluxo validado por usuário em desktop e celular.
 
 ## Etapas
 
@@ -48,80 +49,110 @@ Hoje, séries e repetições da prescrição não são armazenadas em campos est
 
 | Etapa | Estado atual | Próximo resultado verificável |
 | --- | --- | --- |
-| 1. Formato e linha de base | A iniciar | Contrato da planilha definido e primeira linha de base registrada |
-| 2. Importação confiável | Parcial | Prévia e importação comparadas com uma planilha preenchida, sem perda silenciosa |
-| 3. Dados estruturados e migrações | A iniciar | Séries executadas persistidas e migração testada com dados existentes |
-| 4. Métricas de treino | Parcial | Cálculos de carga, volume, aderência e RPE conferidos com dados conhecidos |
-| 5. Experiência de uso | Parcial | Fluxo completo concluído em desktop e celular |
-| 6. Qualidade contínua e operação | Parcial | Verificações automatizadas e processo de recuperação validados |
+| 1. Formato e linha de base | Concluída | Contrato, modelo editável e cenários sintéticos versionados |
+| 2. Importação confiável | Concluída | Formatos novo e legado, prévia, validações, rejeição segura e leitura após importação cobertos por testes |
+| 3. Dados estruturados e migrações | Concluída | Migração de banco legado idempotente e séries verificadas após reabertura do banco |
+| 4. Métricas de treino | Concluída | Carga, repetições, volume e RPE filtrados por exercício e intervalo; tabelas de métricas acessíveis em telas estreitas |
+| 5. Experiência de uso | Parcial | Nova marca, modelo acessível, aviso de substituição e cinco capturas incluídos; falta a prévia de importação e a revisão visual em telas pequenas |
+| 6. Qualidade contínua e operação | Parcial | Workflow de CI e smoke test local de backup/restauração implementados; execução no GitHub e ensaio no ambiente final pendentes |
 
 O estado “parcial” indica que já existem funcionalidades nessa área, mas os critérios desta etapa ainda não foram todos verificados. Percentuais de avanço serão calculados a partir dos critérios de aceite, depois que cada etapa tiver uma lista de verificação fechada.
 
 ### 1. Definir o formato de treino e medir a linha de base
 
-**Situação atual:** há um modelo funcional de sete semanas, mas o campo semanal mistura carga, repetições, RPE e observações. A prescrição também fica como texto livre.
+**Situação atual:** o contrato e o modelo XLSX foram definidos para séries por semana, com prescrição e execução separadas.
 
-**O que precisa ser feito:** decidir e documentar quais dados são prescritos e quais são resultados executados. Para calcular volume e comparar séries, o formato deve permitir registrar cada série executada com carga e repetições; RPE e observações devem ser opcionais. Preparar arquivos de validação com treino normal, campos em branco, valores inválidos, carga decimal, semanas incompatíveis e variação de séries.
+**O que precisa ser feito:** revisar o contrato apenas se o fluxo de treino exigir novos campos ou unidades e atualizar os casos da suíte junto com qualquer alteração.
 
 **Como ficará:** o usuário saberá exatamente onde preencher o treino planejado e onde anotar o que fez. O formato será uma especificação estável para a planilha, o importador e o modelo de dados.
 
-**Como medir:** registrar a primeira linha de base dos indicadores de integridade, detecção, fidelidade e segurança usando os arquivos de validação. A linha de base ainda está pendente.
+**Como medir:** separar a referência do importador legado do resultado do novo formato, medido pela suíte com planilhas XLSX sintéticas.
 
-**Critérios de aceite:** cada campo tem definição, exemplo e regra de validação; os arquivos de teste representam as situações esperadas; nenhuma informação relevante fica sem destino definido.
+**Critérios de aceite:** cada campo tem definição, exemplo e regra de validação; o modelo editável e os XLSX sintéticos cobrem cenários normais e inválidos; os resultados têm destino definido e a linha de base está registrada.
+
+#### Linha de base inicial — 21/11/2026
+
+Escopo: leitura estática do modelo `Planilha_de_exemplo.xlsx`, do parser/importador e dos testes existentes. Ainda não houve validação ponta a ponta com um XLSX preenchido; estes números são a referência funcional inicial, não um resultado de importação em runtime.
+
+Para tornar a integridade reproduzível, a amostra sintética contém sete valores semânticos: nome do exercício, categoria, séries prescritas, repetições prescritas, carga executada, repetições executadas e RPE. Considera-se correto somente o valor que chega ao campo de destino definido pelo contrato, não apenas o que sobrevive concatenado em observações.
+
+| Indicador | Linha de base | Evidência/limite |
+| --- | --- | --- |
+| Integridade de destino estruturado | 2/7 = 28,6% | Nome chega ao campo exercício e carga reconhecível chega ao campo de carga; categoria/prescrição/execução textual ficam em observações, séries e RPE não têm campo importado. Amostra de referência sintética, inferida do comportamento implementado. |
+| Detecção de inválidos preparada | Não medida (0 arquivos executados) | A cobertura de valores inválidos não está nos testes existentes. O parser exige exercício e prescrição não vazios; não valida os componentes numéricos de cada série. |
+| Fidelidade de métricas | Parcial, sem taxa ponta a ponta | Há extração da carga em formatos `80 kg x 8 reps`, `72,5 kg` e `60 x 10 reps`; texto livre não gera ponto. Não existem testes cobrindo séries/repetições/RPE ou volume. |
+| Segurança da substituição | Não medida | Importação compatível substitui sessões; não há cenário de arquivo inválido/cancelamento que compare o estado persistido antes e depois. |
+| Progresso da etapa 1 | Concluída | Modelo XLSX e cenários sintéticos cobrem treino normal, campos em branco, valores inválidos, decimal, lacuna semanal e variação/duplicidade de séries. |
+
+#### Resultado de validação do contrato v1 — 21/11/2026
+
+A suíte backend terminou com 32 testes passando. O parser foi conferido com a planilha oficial e arquivos XLSX sintéticos; a integração também comparou prévia e importação e registrou séries por exercício/semana.
+
+| Indicador | Resultado observado | Escopo |
+| --- | --- | --- |
+| Integridade do mapeamento | 26/26 valores esperados conferidos no cenário normal | Dia/sessão/exercício, categoria, prescrição, carga por série, repetições, RPE, semana, série e observação. XLSX legado também continua reconhecido. |
+| Detecção de inválidos | 4/4 cenários preparados rejeitados com erro | Carga sem repetições correspondentes, RPE acima de 10, carga com precisão excedente e RPE com precisão excedente. |
+| Fidelidade das métricas | 14/14 resultados conferidos | Volume 950 kg e RPE médio 8,5; ausências permanecem nulas; volume da API confere 1.660 kg e é marcado parcial; média de carga semanal confere 69,167 kg. |
+| Segurança da substituição | 2/2 rejeições deixam a estrutura existente intacta | Arquivo XLSX corrompido e planejamento com contagem de semanas incompatível. Cancelar a prévia não envia uma importação. |
+| Migração de dados | 1/1 cenário legado migra e reexecuta sem duplicar usuários/versões | Registros de planejamento e exercício continuam presentes; migração de schema vazio é exercitada pelo perfil Quarkus de teste. |
+
+Estes percentuais descrevem apenas os cenários preparados, não todos os XLSX que possam ser produzidos por terceiros. A integridade estrutural melhorou da referência legada de 2/7 (28,6%) para 26/26 no cenário v1 conferido.
 
 ### 2. Fechar e tornar confiável a importação
 
-**Situação atual:** a prévia apresenta sessões e exercícios, mas não mostra todos os valores semanais por campo. O importador grava carga reconhecida e guarda os demais detalhes nas observações.
+**Situação atual:** a prévia inclui valores semanais por série no formato v1. A compatibilidade com o XLSX anterior permanece. Valores inválidos do novo formato interrompem a prévia com indicação de linha/campo antes da substituição. A suíte cobre treino normal, campos vazios, decimal, precisão/RPE inválidos, duplicidade, lacunas semanais e substituição recusada.
 
-**O que precisa ser feito:** atualizar o modelo para download e suas instruções; mostrar na prévia os valores que serão importados e os avisos ligados a cada exercício e semana; validar campos obrigatórios, tipos e limites; garantir que erros e cancelamentos não substituam o planejamento; testar a planilha inteira antes de confirmar a importação. Nesta etapa, os dados ficam restritos aos campos que o modelo atual suporta; a etapa seguinte estrutura séries e resultados executados.
+**O que precisa ser feito:** atualizar os casos de regressão junto com novas versões do formato; o fluxo base já foi comparado em prévia, confirmação e consulta posterior.
 
-**Como ficará:** antes da confirmação, o usuário consegue conferir o que será criado em cada semana e corrigir erros na planilha. Ao confirmar, cada dado do formato atual chega ao campo previsto ou a importação é interrompida com uma explicação; o usuário não precisa descobrir depois que um valor ficou escondido nas observações.
+**Como ficará:** antes da confirmação, o usuário consegue conferir o que será criado em cada semana e corrigir erros na planilha. Ao confirmar, os dados chegam a seus campos estruturados ou a importação é interrompida com uma explicação.
 
-**Como medir:** integridade da importação e detecção de problemas chegam a 100% nos arquivos de validação; rejeições e cancelamentos mantêm o planejamento inalterado; os pontos de carga esperados aparecem no gráfico.
+**Como medir:** integridade da importação e detecção de problemas chegam a 100% nos arquivos de validação; rejeições e cancelamentos mantêm o planejamento inalterado; valores de séries, volume e carga conferem com os dados de origem.
 
-**Critérios de aceite:** testar arquivos válidos e inválidos; conferir campos de origem e destino; confirmar substituição e cancelamento; importar a planilha de exemplo preenchida e comparar os resultados com a prévia.
+**Critérios de aceite:** testar formatos válido e inválido; conferir origem e destino; confirmar substituição e cancelamento; comparar importação persistida com a prévia.
 
 ### 3. Estruturar os registros do treino e as migrações
 
-**Situação atual:** o sistema guarda séries e repetições no exercício criado manualmente, mas importações permitem esses campos vazios. A sessão pode ser marcada como concluída. Não há registro estruturado de cada série executada nem migrações versionadas do banco.
+**Situação atual:** as séries executadas têm entidade própria, e `trainingbook_schema_version` registra migrações 1 e 2. O teste cobre a atualização repetida de um schema legado com dados de planejamento e exercício.
 
-**O que precisa ser feito:** versionar o schema antes de ampliar o modelo; guardar a prescrição separada do resultado executado; registrar cada série com carga, repetições e, quando informado, RPE; definir como dados antigos serão mantidos nas migrações.
+**Validação concluída:** o teste de migração aplica o schema atualizado a uma base legada com dados e confirma que reexecutar não duplica versões nem usuários. O perfil Quarkus de testes cobre a criação do schema vazio. Um teste com H2 em arquivo fecha e reabre a conexão e valida prescrição, observações e séries executadas com seus valores.
 
-**Como ficará:** o histórico preservará o que foi planejado e o que realmente aconteceu, inclusive quando séries diferentes tiverem cargas ou repetições diferentes. Atualizações do banco poderão ser aplicadas e verificadas sem depender apenas da inicialização da aplicação.
+**Como ficará:** o histórico preservará o que foi planejado e o que realmente aconteceu, inclusive quando séries diferentes tiverem cargas ou repetições diferentes. Migrações aplicadas ficam registradas por versão.
 
 **Como medir:** 100% dos dados antigos cobertos por cenários de migração permanecem acessíveis; cada série importada ou registrada corresponde ao dado de origem; nenhuma migração de validação perde registros.
 
-**Critérios de aceite:** migração testada em banco vazio e em banco com dados existentes; histórico antigo preservado; novo registro de séries visível após reiniciar a aplicação.
+**Critérios de aceite:** atendidos para schema vazio e uma base legada representativa; histórico antigo preservado; duas séries estruturadas lidas depois de fechar e reabrir o banco. As versões 1 e 2 ficam registradas em `trainingbook_schema_version`.
 
 ### 4. Evoluir as métricas de treino
 
-**Situação atual:** há progressão de carga numérica por exercício e progresso baseado em sessões concluídas. Repetições, séries, volume e RPE não são usados nas métricas.
+**Situação atual:** há progressão de carga numérica por exercício, aderência de sessão, volume semanal e RPE médio para séries estruturadas.
 
-**O que precisa ser feito:** calcular volume a partir das séries executadas; comparar resultado e prescrição; permitir analisar carga, repetições, volume, RPE e frequência de sessões por período e exercício.
+**Progresso:** API calcula repetições prescritas e executadas e percentual de aderência por semana e exercício (executadas ÷ prescritas; valores ausentes não viram zero). A tela mostra essa tendência, permite escolher exercício e intervalo de semanas e aplica o intervalo ao gráfico de carga e às tabelas semanais.
+
+**Validação concluída:** API agrega repetições, aderência, séries, volume e RPE por exercício e semana. A tela aplica exercício e intervalo às séries, e os controles podem ser usados em tela estreita; as tabelas mantêm rolagem horizontal para preservar a leitura sem remover dados.
 
 **Como ficará:** o usuário poderá responder perguntas como “estou aumentando a carga?”, “estou fazendo o volume planejado?” e “com que frequência concluí meus treinos?”. Cada visualização explicará período, unidade e origem do cálculo.
 
 **Como medir:** 100% de fidelidade nos cálculos preparados para os casos de validação; valores ausentes permanecem identificados como ausentes, sem serem tratados como zero; o progresso de sessões concluídas corresponde ao histórico registrado.
 
-**Critérios de aceite:** conferir manualmente exemplos com várias séries, cargas e repetições; validar filtros de período; garantir que cada ponto do gráfico possa ser relacionado ao registro que o originou.
+**Critérios de aceite:** cálculo/agregação cobertos por testes backend; filtro por exercício e período validado no frontend; 33 testes backend e 17 testes frontend passaram, junto com lint e build. A avaliação estética completa fica na etapa 5.
 
 ### 5. Melhorar a experiência de uso
 
-**Situação atual:** existem áreas de planejamento, treinos, métricas e técnicas, além de uma interface responsiva. O modelo de planilha está no repositório; o fluxo não oferece ainda uma orientação completa para quem começa do zero.
+**Concluído nesta etapa:** marca vetorial e favicon novos, tema visual aplicado, acesso ao modelo pela tela Treinos, aviso explícito antes da substituição e instruções de correção para avisos comuns da planilha. Testes frontend, lint e build passaram.
 
-**O que precisa ser feito:** facilitar o acesso ao modelo e às instruções; explicar os avisos com exemplos de correção; tornar claro quando a importação substituirá dados; revisar navegação, formulários e gráficos em telas pequenas; adicionar ao README capturas atuais das telas de Planejamentos, Treinos, prévia de importação e Métricas, usando dados fictícios e imagens otimizadas em `docs/screenshots/`.
+**O que precisa ser feito:** revisar navegação, formulários e gráficos em telas pequenas; adicionar a captura da prévia de importação ao README quando estiver disponível. As capturas recebidas de login, Planejamentos, Treinos, Métricas e Técnicas foram organizadas em `docs/screenshots/`.
 
 **Como ficará:** uma pessoa poderá começar pela planilha, entender os campos, corrigir erros e chegar ao primeiro gráfico sem depender de instruções externas. O README também mostrará uma visão rápida das telas principais do aplicativo.
 
 **Como medir:** todos os arquivos inválidos dos cenários de teste recebem uma explicação acionável; validar o fluxo completo em desktop e celular; registrar problemas encontrados e corrigidos antes de considerar a etapa aceita.
 
-**Critérios de aceite:** concluir o fluxo de cadastro, planejamento, preenchimento, prévia, importação e leitura das métricas em desktop e celular; revisar as capturas para garantir legibilidade, dados fictícios e links corretos no README.
+**Critérios de aceite:** concluir o fluxo de cadastro, planejamento, preenchimento, prévia, importação e leitura das métricas em desktop e celular; revisar visualmente as telas pequenas; incluir a prévia de importação no README com as capturas recebidas e dados fictícios.
 
 ### 6. Preparar qualidade contínua e operação
 
 **Situação atual:** o código está no repositório privado do GitHub e os testes do backend e frontend, o lint e o build do frontend passaram na retomada. Ainda não há verificação automática do projeto em cada alteração nem processo de produção definido.
 
-**O que precisa ser feito:** automatizar testes e builds no GitHub; documentar configuração de produção, segredo de autenticação, banco, backups e recuperação; escolher a hospedagem só depois de definir a persistência dos dados.
+**O que precisa ser feito:** confirmar o workflow rodando na branch principal; executar o procedimento de recuperação no ambiente final e definir frequência/retenção/destino das cópias de segurança com a hospedagem escolhida.
 
 **Como ficará:** cada alteração terá verificações reproduzíveis, e uma instalação poderá ser recuperada sem depender de um banco local ou de segredos guardados no código.
 
@@ -131,18 +162,18 @@ O estado “parcial” indica que já existem funcionalidades nessa área, mas o
 
 ## Métricas de evolução dos treinos
 
-As métricas abaixo descrevem o treino do usuário, não a qualidade do software. As que dependem de registros por série só serão calculadas depois da etapa de dados estruturados.
+As métricas abaixo descrevem o treino do usuário, não a qualidade do software. Volume e RPE usam registros estruturados por série; a aderência de repetições compara a soma executada à meta estruturada.
 
 | Métrica | Definição | Disponibilidade |
 | --- | --- | --- |
-| Progressão de carga | Carga registrada para o mesmo exercício ao longo das semanas | Já existe para cargas numéricas reconhecidas |
+| Progressão de carga | Média das cargas executadas registradas para o mesmo exercício na semana | Já existe para cargas numéricas reconhecidas |
 | Aderência às sessões | Sessões concluídas ÷ sessões planejadas no período | Parcialmente disponível pela conclusão de sessões |
-| Volume realizado | Soma de carga × repetições de cada série executada | Depende do registro estruturado de séries |
-| Aderência à prescrição | Séries e repetições executadas comparadas às prescritas | Depende de separar prescrição e execução |
-| RPE ao longo do tempo | RPE registrado por série ou exercício ao longo das semanas | Depende do campo estruturado de RPE |
+| Volume realizado | Soma de carga × repetições das séries com os dois valores registrados | Disponível; volume ausente permanece nulo e séries registradas abaixo da prescrição são sinalizadas como parciais |
+| Aderência à prescrição | Repetições executadas ÷ (séries prescritas × repetições prescritas), por semana/exercício | Disponível para prescrição estruturada e repetições registradas; percentual pode passar de 100% |
+| RPE ao longo do tempo | Média de RPE por série informado no período | RPE médio semanal disponível; filtro de semanas na tela; filtro de exercício pendente |
 
 Esses valores descrevem o histórico informado no TrainingBook. O aplicativo não deve inferir dados ausentes nem apresentar tendências como avaliação médica.
 
 ## Acompanhamento do plano
 
-Uma etapa só será considerada concluída quando seus critérios de aceite forem verificados e os indicadores forem registrados. O percentual de critérios concluídos mostra avanço de implementação; integridade, detecção, fidelidade e segurança mostram a qualidade do resultado. O plano começa sem linha de base da importação preenchida, então esse primeiro resultado será anotado após a etapa 1.
+Uma etapa só será considerada concluída quando seus critérios de aceite forem verificados e os indicadores forem registrados. O percentual de critérios concluídos mostra avanço de implementação; integridade, detecção, fidelidade e segurança mostram a qualidade do resultado. A linha de base inicial e os resultados dos cenários v1 estão registrados na etapa 1.
