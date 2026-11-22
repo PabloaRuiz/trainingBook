@@ -1,0 +1,6 @@
+{
+  "release-type": "maven",
+  "package-name": "trainingBook",
+  "bump-minor-pre-major": true,
+  "bump-patch-for-minor-pre-major": true
+}
