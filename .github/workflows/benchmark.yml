@@ -38,28 +38,42 @@ jobs:
             const fs = require('fs');
             const results = JSON.parse(fs.readFileSync('target/jmh-result.json', 'utf8'));
             const marker = '<!-- jmh-performance-report -->';
-            const format = value => Number(value).toLocaleString('en-US', { maximumFractionDigits: 3 });
+            const format = value => Number(value).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
             const rows = results.map(result => {
               const primary = result.primaryMetric;
-              const allocation = result.secondaryMetrics?.['gc.alloc.rate.norm'];
+              const metrics = result.secondaryMetrics || {};
+              const allocation = metrics['gc.alloc.rate.norm'];
+              const allocationRate = metrics['gc.alloc.rate'];
+              const gcCount = metrics['gc.count']?.score;
+              const gcTime = metrics['gc.time']?.score;
               const error = Number(primary.scoreError);
-              const errorText = Number.isFinite(error) ? `± ${format(error)} ${primary.scoreUnit}` : 'not enough samples';
+              const errorText = Number.isFinite(error) ? `± ${format(error)} ${primary.scoreUnit}` : 'amostras insuficientes';
               const allocationText = allocation
                 ? `${format(allocation.score)} ${allocation.scoreUnit}`
-                : 'not reported';
-              return `| \`${result.benchmark.split('.').pop()}\` | ${format(primary.score)} ${primary.scoreUnit} | ${errorText} | ${allocationText} |`;
+                : 'não informado';
+              const allocationRateText = allocationRate
+                ? `${format(allocationRate.score)} ${allocationRate.scoreUnit}`
+                : 'não informada';
+              const gcText = gcCount !== undefined && gcTime !== undefined
+                ? `${format(gcCount)} eventos / ${format(gcTime)} ms`
+                : 'não informado';
+              return `| \`${result.benchmark.split('.').pop()}\` | ${format(primary.score)} ${primary.scoreUnit} | ${errorText} | ${allocationText} | ${allocationRateText} | ${gcText} |`;
             });
             const body = [
               marker,
-              '## JMH performance snapshot',
+              '## Resumo de desempenho JMH',
               '',
-              'Synthetic workload: 12 weeks × 4 sessions × 8 exercises (384 exercises).',
+              'Carga sintética: 12 semanas × 4 sessões × 8 exercícios (384 exercícios).',
               '',
-              '| Benchmark | Average time | Error | Allocation per operation |',
-              '|---|---:|---:|---:|',
+              '| Benchmark | Tempo médio por operação | Incerteza JMH (99,9%) | Memória alocada por operação | Taxa de alocação | GC na medição |',
+              '|---|---:|---:|---:|---:|---:|',
               ...rows,
               '',
-              'This is a measurement of the PR branch, not yet a comparison against `main`. Compare only runs made with the same runner and benchmark setup.'
+              '**Como ler:** tempo médio é a duração de uma chamada, não percentual de CPU. A incerteza é a margem estatística do JMH.',
+              '',
+              '**Memória alocada/operação** conta os bytes criados por chamada, inclusive objetos temporários; não é pico de heap nem memória retida. **Taxa de alocação** é o volume criado por segundo. **GC** mostra o número de eventos e o tempo total de coleta durante as medições.',
+              '',
+              'Esta é uma medição da branch da PR, sem comparação com `main`. Compare execuções com o mesmo runner e a mesma configuração. O resultado descreve este cenário sintético, não a aplicação inteira.'
             ].join('\n');
             const { owner, repo } = context.repo;
             const issue_number = context.issue.number;
