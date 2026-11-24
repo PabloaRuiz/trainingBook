@@ -93,9 +93,17 @@ O pacote Quarkus fica em `target/quarkus-app/`. O `package` compila o frontend e
 
 Em desenvolvimento, o perfil `dev` possui um segredo local para tokens. Em outros ambientes, defina `TRAININGBOOK_AUTH_SECRET` com um valor aleatorio e exclusivo, guardado fora do repositorio. Nunca reutilize o segredo de desenvolvimento em producao. Se uma base antiga tiver planejamentos sem usuario dono, defina tambem `TRAININGBOOK_LEGACY_PASSWORD` durante a primeira inicializacao para criar a conta que recebera esses dados; o projeto nao usa mais uma senha legada padrao.
 
-O banco de produção está configurado atualmente para H2 em arquivo sob `/data`. O schema usa migrações idempotentes numeradas durante a inicialização; faça cópias consistentes do arquivo H2 com a aplicação parada e teste a restauração antes de armazenar dados importantes. A persistência e a estratégia de backup de produção ainda precisam ser definidas antes da hospedagem.
+O banco de produção usa H2 em arquivo sob `/data`, persistido no volume da VM OCI. O schema usa migrações idempotentes numeradas durante a inicialização; faça cópias consistentes do arquivo H2 com a aplicação parada e teste a restauração antes de armazenar dados importantes. O backup permanece manual e ainda não tem agendamento nem cópia remota.
 
-Para gerar e executar a imagem Docker ARM64 com frontend e backend juntos, siga o [guia de operação e recuperação](docs/operacao-e-backup.md#imagem-docker-para-oci).
+### Observabilidade inicial
+
+Esta etapa é passiva e manual: a aplicação coleta métricas Micrometer de runtime e HTTP e grava seus logs, sem alertas nem ações automáticas. As métricas Prometheus ficam disponíveis em `/q/metrics`, na interface interna de gerenciamento do Quarkus. Elas permanecem em memória desde a inicialização e ainda não são armazenadas em uma série histórica; para análise diária, é preciso consultar e salvar snapshots.
+
+Os logs são gravados e rotacionados por data em `/data/trainingbook.log`. Na OCI, `/data` está no volume persistente da VM, junto do banco H2, então os arquivos ocupam espaço do armazenamento em bloco. O endpoint autenticado `/v1/integration/logs/{data}` permite baixar o arquivo de uma data para análise local. O fluxo inicial é baixar e revisar os logs diariamente e consultar/salvar snapshots das métricas pela interface administrativa, acessível por túnel SSH. A rotação sozinha não apaga arquivos antigos. O script `ops/cleanup-trainingbook-logs.sh` prepara uma limpeza diária que conserva o arquivo de ontem durante o dia para download e remove arquivos mais antigos; ele ainda precisa ser instalado no cron da VM. Downloads automatizados, armazenamento histórico das métricas e dashboards ficam para uma etapa posterior.
+
+O [guia de observabilidade inicial](docs/observabilidade-inicial.md) descreve endpoints, armazenamento e rotina operacional.
+
+A implantação atual na OCI usa uma VM E2 Micro amd64; consulte o [guia de hospedagem OCI](docs/hospedagem-oci.md). Para operação, backup e a alternativa de build ARM64 para A1, veja o [guia de operação e recuperação](docs/operacao-e-backup.md#imagem-docker-para-oci).
 
 ## Estado e proximos passos
 
