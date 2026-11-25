@@ -5,6 +5,7 @@ import type {
   ExerciseInput,
   RegisterInput,
   LoadProgression,
+  ManualSessionInput,
   Planning,
   PlanningInput,
   Session,
@@ -73,6 +74,8 @@ export const planningApi = {
     request<Week>(`${BASE_URL}/${planningId}/weeks/${weekId}`, json('PUT', input)),
   createSession: (planningId: string, weekId: string, input: SessionInput) =>
     request<Session>(`${BASE_URL}/${planningId}/weeks/${weekId}/sessions`, json('POST', input)),
+  createManualSession: (planningId: string, input: ManualSessionInput) =>
+    request<Session[]>(`${BASE_URL}/${planningId}/sessions/batch`, json('POST', input)),
   updateSession: (planningId: string, weekId: string, sessionId: string, input: SessionInput) =>
     request<Session>(
       `${BASE_URL}/${planningId}/weeks/${weekId}/sessions/${sessionId}`,

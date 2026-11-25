@@ -21,6 +21,14 @@ public final class PlanningDtos {
     public record SessionRequest(String name, DayOfWeek dayOfWeek) {
     }
 
+    public record ManualSessionBatchRequest(
+            List<UUID> weekIds,
+            String name,
+            DayOfWeek dayOfWeek,
+            List<ExerciseRequest> exercises
+    ) {
+    }
+
     public record SessionCompletionRequest(Boolean completed) {
     }
 

@@ -29,13 +29,16 @@ As imagens usam a conta e os dados fictícios de demonstração. Clique em uma c
 4. Na tela **Treinos**, escolha o planejamento, baixe o modelo se necessário e envie o XLSX. Confira a prévia e o aviso de substituição antes de confirmar.
 5. Marque as sessões concluídas, acompanhe o progresso em **Planejamentos** e filtre as métricas por exercício e intervalo de semanas.
 
+Também é possível montar uma sessão manualmente em **Treinos → Montar treino**: adicione todos os exercícios na mesma tela e selecione as semanas em que deseja repetir a sessão.
+
 A importação aceita arquivos `.xlsx` de até 5 MB baseados no modelo estruturado ou no modelo legado anterior. A prévia mostra as séries por semana; valores inválidos indicam linha e campo. A confirmação substitui as sessões do planejamento, e a tela avisa antes de prosseguir. Mantenha uma cópia da planilha original.
 
 ## Funcionalidades atuais
 
 - Cadastro, login e isolamento dos planejamentos por usuário.
 - Planejamentos com semanas e fases de treino.
-- Cadastro de sessoes e exercicios, com series, repeticoes, carga e observacoes.
+- Cadastro manual de sessões com vários exercícios em uma tela, com opção de repetir a sessão em semanas escolhidas.
+- Cadastro e edição de exercícios, com séries, repetições, carga e observações.
 - Importação de planilha com prévia e validação de compatibilidade de semanas.
 - Marcação de sessões concluídas e progresso do planejamento.
 - Métricas de carga, repetições, aderência, volume e RPE filtradas por exercício e período.
