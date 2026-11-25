@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ConfirmDialog } from '../components/ConfirmDialog'
-import { ExerciseForm, SessionForm } from '../components/Forms'
+import { ExerciseForm, ManualSessionForm, SessionForm } from '../components/Forms'
 import { Modal } from '../components/Modal'
 import { planningApi } from '../services/api'
 import { planningSelection } from '../services/selection'
 import type {
   Exercise,
   ExerciseInput,
+  ManualSessionInput,
   Planning,
   PlanningPhase,
   Session,
@@ -32,7 +33,8 @@ const phaseLabels: Record<PlanningPhase, string> = {
 }
 
 type Editor =
-  | { kind: 'session'; session?: Session }
+  | { kind: 'create-session' }
+  | { kind: 'session'; session: Session }
   | { kind: 'exercise'; sessionId: string; exercise?: Exercise }
   | null
 
@@ -117,10 +119,13 @@ export function TrainingPage() {
   async function saveSession(input: SessionInput) {
     if (!planning || !week || editor?.kind !== 'session') return
     await runMutation(() =>
-      editor.session
-        ? planningApi.updateSession(planning.id, week.id, editor.session.id, input)
-        : planningApi.createSession(planning.id, week.id, input),
+      planningApi.updateSession(planning.id, week.id, editor.session.id, input),
     )
+  }
+
+  async function saveManualSession(input: ManualSessionInput) {
+    if (!planning || editor?.kind !== 'create-session') return
+    await runMutation(() => planningApi.createManualSession(planning.id, input))
   }
 
   async function saveExercise(input: ExerciseInput) {
@@ -285,8 +290,8 @@ export function TrainingPage() {
               <h2>Sessões da semana</h2>
               <p>{week.sessions.length} treino(s) configurado(s)</p>
             </div>
-            <button className="button primary" onClick={() => setEditor({ kind: 'session' })}>
-              + Nova sessão
+            <button className="button primary" onClick={() => setEditor({ kind: 'create-session' })}>
+              + Montar treino
             </button>
           </div>
 
@@ -446,8 +451,19 @@ export function TrainingPage() {
         </>
       )}
 
+      {editor?.kind === 'create-session' && planning && week && (
+        <Modal title="Montar treino" onClose={() => setEditor(null)} wide>
+          <ManualSessionForm
+            weeks={planning.weeks}
+            initialWeekId={week.id}
+            error={error}
+            onSubmit={saveManualSession}
+            onCancel={() => setEditor(null)}
+          />
+        </Modal>
+      )}
       {editor?.kind === 'session' && (
-        <Modal title={editor.session ? 'Editar sessão' : 'Nova sessão'} onClose={() => setEditor(null)}>
+        <Modal title="Editar sessão" onClose={() => setEditor(null)}>
           <SessionForm initial={editor.session} onSubmit={saveSession} onCancel={() => setEditor(null)} />
         </Modal>
       )}

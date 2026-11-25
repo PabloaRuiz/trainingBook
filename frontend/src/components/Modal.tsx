@@ -4,13 +4,14 @@ interface ModalProps {
   title: string
   children: ReactNode
   onClose: () => void
+  wide?: boolean
 }
 
-export function Modal({ title, children, onClose }: ModalProps) {
+export function Modal({ title, children, onClose, wide = false }: ModalProps) {
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
       <section
-        className="modal"
+        className={wide ? 'modal modal-wide' : 'modal'}
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"

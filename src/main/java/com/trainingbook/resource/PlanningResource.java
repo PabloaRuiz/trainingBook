@@ -3,6 +3,7 @@ package com.trainingbook.resource;
 import com.trainingbook.resource.dto.PlanningDtos.ExerciseRequest;
 import com.trainingbook.resource.dto.PlanningDtos.ExerciseResponse;
 import com.trainingbook.resource.dto.PlanningDtos.LoadProgressionResponse;
+import com.trainingbook.resource.dto.PlanningDtos.ManualSessionBatchRequest;
 import com.trainingbook.resource.dto.PlanningDtos.PlanningRequest;
 import com.trainingbook.resource.dto.PlanningDtos.PlanningResponse;
 import com.trainingbook.resource.dto.PlanningDtos.SessionCompletionRequest;
@@ -91,6 +92,17 @@ public class PlanningResource {
     ) {
         return Response.status(Response.Status.CREATED)
                 .entity(service.createSession(planningId, weekId, request))
+                .build();
+    }
+
+    @POST
+    @Path("/{planningId}/sessions/batch")
+    public Response createSessionsWithExercises(
+            @PathParam("planningId") UUID planningId,
+            ManualSessionBatchRequest request
+    ) {
+        return Response.status(Response.Status.CREATED)
+                .entity(service.createSessionsWithExercises(planningId, request))
                 .build();
     }
 

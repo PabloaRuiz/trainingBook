@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react'
-import type { ExerciseInput, PlanningInput, SessionInput } from '../types'
+import { useRef, useState, type FormEvent } from 'react'
+import type { ExerciseInput, ManualSessionInput, PlanningInput, SessionInput, Week } from '../types'
 
 interface FormActionsProps {
   submitting: boolean
@@ -125,6 +125,180 @@ export function SessionForm({
         </select>
       </label>
       <FormActions submitting={submitting} onCancel={onCancel} />
+    </form>
+  )
+}
+
+type ExerciseDraft = {
+  key: number
+  name: string
+  sets: string
+  repetitions: string
+  load: string
+  notes: string
+}
+
+function emptyExercise(key: number): ExerciseDraft {
+  return { key, name: '', sets: '3', repetitions: '10', load: '', notes: '' }
+}
+
+export function ManualSessionForm({
+  weeks,
+  initialWeekId,
+  error,
+  onSubmit,
+  onCancel,
+}: {
+  weeks: Week[]
+  initialWeekId: string
+  error?: string
+  onSubmit: (input: ManualSessionInput) => Promise<void>
+  onCancel: () => void
+}) {
+  const [submitting, setSubmitting] = useState(false)
+  const [formError, setFormError] = useState('')
+  const [exercises, setExercises] = useState<ExerciseDraft[]>([emptyExercise(0)])
+  const [selectedWeekIds, setSelectedWeekIds] = useState<string[]>([initialWeekId])
+  const nextKey = useRef(1)
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setFormError('')
+    if (selectedWeekIds.length === 0) {
+      setFormError('Selecione ao menos uma semana para este treino.')
+      return
+    }
+    setSubmitting(true)
+    const data = new FormData(event.currentTarget)
+    try {
+      await onSubmit({
+        name: String(data.get('name')),
+        dayOfWeek: String(data.get('dayOfWeek')),
+        weekIds: selectedWeekIds,
+        exercises: exercises.map(({ key: _key, sets, repetitions, ...exercise }) => ({
+          ...exercise,
+          sets: Number(sets),
+          repetitions: Number(repetitions),
+        })),
+      })
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  function updateExercise(key: number, field: keyof Omit<ExerciseDraft, 'key'>, value: string) {
+    setExercises((items) => items.map((item) => item.key === key
+      ? { ...item, [field]: value }
+      : item))
+  }
+
+  function toggleWeek(weekId: string) {
+    setSelectedWeekIds((selected) => selected.includes(weekId)
+      ? selected.filter((id) => id !== weekId)
+      : [...selected, weekId])
+  }
+
+  return (
+    <form className="manual-session-form" onSubmit={submit}>
+      <p className="form-intro">Cadastre a sessão e todos os exercícios nesta tela. Você pode incluir a sessão em mais de uma semana.</p>
+      <div className="form-grid manual-session-meta">
+        <label>
+          Nome do treino
+          <input name="name" required autoFocus maxLength={80} placeholder="Ex.: Superiores A" />
+        </label>
+        <label>
+          Dia da semana
+          <select name="dayOfWeek" defaultValue="MONDAY">
+            <option value="MONDAY">Segunda-feira</option>
+            <option value="TUESDAY">Terça-feira</option>
+            <option value="WEDNESDAY">Quarta-feira</option>
+            <option value="THURSDAY">Quinta-feira</option>
+            <option value="FRIDAY">Sexta-feira</option>
+            <option value="SATURDAY">Sábado</option>
+            <option value="SUNDAY">Domingo</option>
+          </select>
+        </label>
+      </div>
+
+      <fieldset className="week-picker">
+        <legend>Adicionar este treino às semanas</legend>
+        <div className="week-picker-options">
+          {weeks.map((week) => (
+            <label key={week.id} className="week-picker-option">
+              <input
+                type="checkbox"
+                checked={selectedWeekIds.includes(week.id)}
+                onChange={() => toggleWeek(week.id)}
+              />
+              Semana {week.weekNumber}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <section className="exercise-builder" aria-labelledby="exercise-builder-title">
+        <div className="exercise-builder-heading">
+          <div>
+            <h3 id="exercise-builder-title">Exercícios</h3>
+            <p>Informe os dados principais; observações são opcionais.</p>
+          </div>
+          <button
+            className="button subtle"
+            type="button"
+            onClick={() => setExercises((items) => [...items, emptyExercise(nextKey.current++)])}
+          >
+            + Adicionar exercício
+          </button>
+        </div>
+        <div className="exercise-draft-list">
+          {exercises.map((exercise, index) => (
+            <fieldset className="exercise-draft" key={exercise.key}>
+              <legend>Exercício {index + 1}</legend>
+              <label>
+                Nome
+                <input
+                  value={exercise.name}
+                  onChange={(event) => updateExercise(exercise.key, 'name', event.target.value)}
+                  required
+                  maxLength={80}
+                  placeholder="Ex.: Supino reto"
+                />
+              </label>
+              <div className="form-grid exercise-draft-fields">
+                <label>
+                  Séries
+                  <input type="number" min={1} value={exercise.sets} onChange={(event) => updateExercise(exercise.key, 'sets', event.target.value)} required />
+                </label>
+                <label>
+                  Repetições
+                  <input type="number" min={1} value={exercise.repetitions} onChange={(event) => updateExercise(exercise.key, 'repetitions', event.target.value)} required />
+                </label>
+                <label>
+                  Carga
+                  <input value={exercise.load} onChange={(event) => updateExercise(exercise.key, 'load', event.target.value)} maxLength={50} placeholder="Ex.: 40 kg" />
+                </label>
+              </div>
+              <label>
+                Observações (opcional)
+                <input value={exercise.notes} onChange={(event) => updateExercise(exercise.key, 'notes', event.target.value)} maxLength={1000} placeholder="Ex.: descanso de 90 segundos" />
+              </label>
+              {exercises.length > 1 && (
+                <button className="text-button danger remove-exercise-draft" type="button" onClick={() => setExercises((items) => items.filter((item) => item.key !== exercise.key))}>
+                  Remover exercício
+                </button>
+              )}
+            </fieldset>
+          ))}
+        </div>
+      </section>
+
+      {(formError || error) && <div className="alert error" role="alert">{formError || error}</div>}
+      <div className="form-actions">
+        <button className="button secondary" type="button" onClick={onCancel}>Cancelar</button>
+        <button className="button primary" type="submit" disabled={submitting}>
+          {submitting ? 'Salvando treino...' : 'Salvar treino'}
+        </button>
+      </div>
     </form>
   )
 }

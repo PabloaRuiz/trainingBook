@@ -157,5 +157,6 @@ export type PlanningInput = Pick<Planning, 'title' | 'description' | 'numberOfWe
 export type WeekInput = Pick<Week, 'phase'>
 export type SessionInput = Pick<Session, 'name' | 'dayOfWeek'>
 export type ExerciseInput = Pick<Exercise, 'name' | 'sets' | 'repetitions' | 'load' | 'notes'>
+export type ManualSessionInput = SessionInput & { weekIds: string[]; exercises: ExerciseInput[] }
 export type AuthInput = { email: string; password: string }
 export type RegisterInput = { name: string; email: string; password: string }

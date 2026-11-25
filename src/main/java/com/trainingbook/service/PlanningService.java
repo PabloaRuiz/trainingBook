@@ -12,6 +12,7 @@ import com.trainingbook.resource.dto.PlanningDtos.ExerciseResponse;
 import com.trainingbook.resource.dto.PlanningDtos.ExecutedSetRequest;
 import com.trainingbook.resource.dto.PlanningDtos.ExecutedSetResponse;
 import com.trainingbook.resource.dto.PlanningDtos.LoadProgressionResponse;
+import com.trainingbook.resource.dto.PlanningDtos.ManualSessionBatchRequest;
 import com.trainingbook.resource.dto.PlanningDtos.PlanningRequest;
 import com.trainingbook.resource.dto.PlanningDtos.PlanningResponse;
 import com.trainingbook.resource.dto.PlanningDtos.SessionCompletionRequest;
@@ -27,6 +28,7 @@ import jakarta.ws.rs.NotFoundException;
 import org.jboss.resteasy.reactive.multipart.FileUpload;
 
 import java.util.List;
+import java.util.HashSet;
 import java.util.UUID;
 
 @ApplicationScoped
@@ -105,6 +107,34 @@ public class PlanningService {
         week.getSessions().add(session);
         repository.flush();
         return toResponse(session);
+    }
+
+    @Transactional
+    public List<SessionResponse> createSessionsWithExercises(UUID planningId, ManualSessionBatchRequest request) {
+        if (request == null || request.weekIds() == null || request.weekIds().isEmpty()) {
+            throw new IllegalArgumentException("Select at least one planning week.");
+        }
+        if (request.exercises() == null || request.exercises().isEmpty()) {
+            throw new IllegalArgumentException("Add at least one exercise to the session.");
+        }
+        if (new HashSet<>(request.weekIds()).size() != request.weekIds().size()) {
+            throw new IllegalArgumentException("Planning weeks must be unique.");
+        }
+
+        User user = currentUserService.requireUser();
+        Planning planning = requirePlanning(planningId, user);
+        List<PlanningWeek> weeks = request.weekIds().stream()
+                .map(weekId -> requireWeek(planning, weekId))
+                .toList();
+
+        List<SessionResponse> created = weeks.stream().map(week -> {
+            TrainingSession session = new TrainingSession(request.name(), request.dayOfWeek());
+            request.exercises().stream().map(this::toExercise).forEach(session.getExercises()::add);
+            week.getSessions().add(session);
+            return toResponse(session);
+        }).toList();
+        repository.flush();
+        return created;
     }
 
     @Transactional
@@ -299,5 +329,15 @@ public class PlanningService {
         return sets.stream().map(set -> new ExecutedSet(
                 set.setNumber(), set.loadKg(), set.repetitions(), set.rpe(), set.notes()
         )).toList();
+    }
+
+    private Exercise toExercise(ExerciseRequest request) {
+        Exercise exercise = new Exercise(
+                request.name(), request.sets(), request.repetitions(), request.load(), request.notes()
+        );
+        if (request.category() != null || request.prescription() != null || request.prescribedLoadKg() != null || request.executedSets() != null) {
+            exercise.updateDetails(request.category(), request.prescription(), request.prescribedLoadKg(), toExecutedSets(request.executedSets()));
+        }
+        return exercise;
     }
 }
