@@ -2,5 +2,6 @@
   "release-type": "maven",
   "package-name": "trainingBook",
   "bump-minor-pre-major": true,
-  "bump-patch-for-minor-pre-major": true
+  "bump-patch-for-minor-pre-major": true,
+  "bootstrap-sha": "7d63566555883034f9d1b154175a459e346c46eb"
 }
