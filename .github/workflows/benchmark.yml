@@ -10,92 +10,7 @@ permissions:
   pull-requests: write
 
 jobs:
-  compare-tests:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout base branch
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.base.sha }}
-          path: baseline
-      - name: Checkout PR branch
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          path: candidate
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '25'
-          cache: maven
-          cache-dependency-path: baseline/pom.xml
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24.22.3'
-          cache: npm
-          cache-dependency-path: |
-            baseline/frontend/package-lock.json
-            candidate/frontend/package-lock.json
-
-      - name: Install frontend dependencies from main
-        working-directory: baseline/frontend
-        continue-on-error: true
-        run: npm ci
-      - name: Run frontend tests from main
-        id: base-frontend-tests
-        working-directory: baseline/frontend
-        continue-on-error: true
-        run: |
-          mkdir -p target
-          npm test -- --reporter=junit --outputFile=target/vitest-junit.xml
-      - name: Run backend tests from main
-        id: base-backend-tests
-        working-directory: baseline
-        continue-on-error: true
-        run: ./mvnw -Dskip.frontend=true test
-
-      - name: Install frontend dependencies from PR
-        working-directory: candidate/frontend
-        continue-on-error: true
-        run: npm ci
-      - name: Run frontend tests from PR
-        id: pr-frontend-tests
-        working-directory: candidate/frontend
-        continue-on-error: true
-        run: |
-          mkdir -p target
-          npm test -- --reporter=junit --outputFile=target/vitest-junit.xml
-      - name: Run backend tests from PR
-        id: pr-backend-tests
-        working-directory: candidate
-        continue-on-error: true
-        run: ./mvnw -Dskip.frontend=true test
-
-      - name: Compare per-test durations
-        if: always()
-        env:
-          BASE_FRONTEND_STATUS: ${{ steps.base-frontend-tests.outcome }}
-          BASE_BACKEND_STATUS: ${{ steps.base-backend-tests.outcome }}
-          PR_FRONTEND_STATUS: ${{ steps.pr-frontend-tests.outcome }}
-          PR_BACKEND_STATUS: ${{ steps.pr-backend-tests.outcome }}
-        run: |
-          python3 candidate/.github/scripts/compare-test-results.py baseline candidate \
-            > test-comparison.md
-          cat test-comparison.md >> "$GITHUB_STEP_SUMMARY"
-      - name: Upload per-test comparison
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: per-test-comparison
-          path: test-comparison.md
-          if-no-files-found: error
-
   benchmark:
-    needs: compare-tests
-    if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -115,23 +30,13 @@ jobs:
             -wi 2 -i 3 -w 1s -r 1s -f 1 -prof gc
       - name: Add benchmark summary
         run: python3 .github/scripts/summarize-jmh.py target/jmh-result.json >> "$GITHUB_STEP_SUMMARY"
-      - name: Download per-test comparison
-        if: github.event_name == 'pull_request' && needs.compare-tests.result == 'success'
-        uses: actions/download-artifact@v4
-        with:
-          name: per-test-comparison
-          path: test-comparison
-      - name: Add per-test comparison to workflow summary
-        if: github.event_name == 'pull_request' && needs.compare-tests.result == 'success'
-        run: cat test-comparison/test-comparison.md >> "$GITHUB_STEP_SUMMARY"
       - name: Comment benchmark results on the PR
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.compare-tests.result == 'success'
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/github-script@v9
         with:
           script: |
             const fs = require('fs');
             const results = JSON.parse(fs.readFileSync('target/jmh-result.json', 'utf8'));
-            const testComparison = fs.readFileSync('test-comparison/test-comparison.md', 'utf8');
             const marker = '<!-- jmh-performance-report -->';
             const format = value => Number(value).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
             const rows = results.map(result => {
@@ -169,7 +74,7 @@ jobs:
               '**Memória alocada/operação** conta os bytes criados por chamada, inclusive objetos temporários; não é pico de heap nem memória retida. **Taxa de alocação** é o volume criado por segundo. **GC** mostra o número de eventos e o tempo total de coleta durante as medições.',
               '',
               'Esta é uma medição da branch da PR, sem comparação com `main`. Compare execuções com o mesmo runner e a mesma configuração. O resultado descreve este cenário sintético, não a aplicação inteira.'
-            ].join('\n') + '\n\n' + testComparison;
+            ].join('\n');
             const { owner, repo } = context.repo;
             const issue_number = context.issue.number;
             const comments = await github.paginate(github.rest.issues.listComments, {
