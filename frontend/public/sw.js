@@ -1,4 +1,4 @@
-const CACHE = 'trainingbook-v1'
+const CACHE = 'trainingbook-v2'
 
 const PRECACHE = [
   '/',

@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import type { AuthInput, RegisterInput } from '../types'
-import logo from '../../img/trainingbook-logo.svg'
+import { Logo } from './Logo'
+import { ThemeSwitch } from './ThemeSwitch'
 
 type Mode = 'login' | 'register'
 
@@ -56,9 +57,12 @@ export function AuthForm(props: Props) {
 
   return (
     <div className="auth-screen">
+      <div className="auth-theme">
+        <ThemeSwitch />
+      </div>
       <div className={props.mode === 'login' ? 'auth-panel auth-panel-login' : 'auth-panel'}>
         <div className={props.mode === 'login' ? 'auth-copy auth-copy-login' : 'auth-copy'}>
-          <img className="auth-logo" src={logo} alt="TrainingBook" />
+          <Logo className="auth-logo" />
             {props.mode === 'register' ? (
             <>
               <span className="eyebrow">Autenticação</span>

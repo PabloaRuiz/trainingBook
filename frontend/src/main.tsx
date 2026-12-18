@@ -1,7 +1,10 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
+import { applyTheme } from './theme'
 import './styles.css'
+
+applyTheme()
 
 function syncDisplayMode() {
   const iosStandalone =

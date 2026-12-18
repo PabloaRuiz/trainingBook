@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import { useAuth } from '../context/AuthContext'
-import logo from '../../img/trainingbook-logo.svg'
+import { Logo } from './Logo'
+import { ThemeSwitch } from './ThemeSwitch'
 
 const links = [
   { to: '/', label: 'Planejamentos', short: 'Planos', icon: DashboardIcon },
@@ -150,7 +151,7 @@ export function Layout() {
       <aside className="sidebar">
         <div className="sidebar-main">
           <NavLink className="sidebar-brand" to="/" aria-label="TrainingBook, início">
-            <img src={logo} alt="" />
+            <Logo />
           </NavLink>
           {user && (
             <div className="sidebar-user">
@@ -174,28 +175,32 @@ export function Layout() {
             ))}
           </nav>
         </div>
-        {user && (
-          <div className="sidebar-footer">
+        <div className="sidebar-footer">
+          <ThemeSwitch />
+          {user && (
             <button className="button secondary sidebar-logout" type="button" onClick={logout}>
               Sair
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </aside>
 
       <header className="app-topbar">
-        <NavLink className="topbar-brand" to="/" aria-label="TrainingBook, início">
-          <img src="/favicon.svg" alt="" width={28} height={28} />
-          <span>TrainingBook</span>
-        </NavLink>
-        {user && (
-          <div className="topbar-user">
-            <span className="topbar-name">{user.name}</span>
-            <button className="button secondary topbar-logout" type="button" onClick={logout}>
-              Sair
-            </button>
-          </div>
-        )}
+        <div className="topbar-row">
+          <NavLink className="topbar-brand" to="/" aria-label="TrainingBook, início">
+            <img src="/favicon.svg" alt="" width={28} height={28} />
+            <span>TrainingBook</span>
+          </NavLink>
+          {user && (
+            <div className="topbar-user">
+              <span className="topbar-name">{user.name}</span>
+              <button className="button secondary topbar-logout" type="button" onClick={logout}>
+                Sair
+              </button>
+            </div>
+          )}
+        </div>
+        <ThemeSwitch />
       </header>
 
       <main className="content">

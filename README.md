@@ -45,7 +45,7 @@ A importação aceita arquivos `.xlsx` de até 5 MB baseados no modelo estrutura
 - Registro de carga, repetições e RPE por série, separado da prescrição.
 - Volume semanal e RPE médio calculados a partir dos registros disponíveis; ausências não são contadas como zero.
 - O gráfico semanal de carga usa a média das cargas informadas nas séries do exercício naquela semana.
-- Interface com a identidade visual do TrainingBook, uso no computador e no celular, e instalação na tela inicial como aplicativo (PWA: manifest, ícones e service worker). Áreas de planejamentos, treinos, métricas e técnicas.
+- Interface em creme ou grafite, à escolha de quem usa, no computador e no celular, com instalação na tela inicial (PWA). Áreas de planejamentos, treinos, métricas e técnicas.
 
 ## Tecnologias
 
