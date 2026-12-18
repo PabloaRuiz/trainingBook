@@ -1,9 +1,12 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { Capacitor } from '@capacitor/core'
 import { App } from './App'
+import { installLocalBackend } from './local/server'
 import { applyTheme } from './theme'
 import './styles.css'
 
+installLocalBackend()
 applyTheme()
 
 function syncDisplayMode() {
@@ -17,7 +20,7 @@ function syncDisplayMode() {
 syncDisplayMode()
 window.matchMedia('(display-mode: standalone)').addEventListener('change', syncDisplayMode)
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+if (import.meta.env.PROD && !Capacitor.isNativePlatform() && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(() => {
       // Sem o service worker o site continua usável; a instalação pode falhar neste carregamento.

@@ -47,6 +47,23 @@ A importação aceita arquivos `.xlsx` de até 5 MB baseados no modelo estrutura
 - O gráfico semanal de carga usa a média das cargas informadas nas séries do exercício naquela semana.
 - Interface em creme ou grafite, à escolha de quem usa, no computador e no celular, com instalação na tela inicial (PWA). Áreas de planejamentos, treinos, métricas e técnicas.
 
+## Aplicativo no celular
+
+O uso no dia a dia não depende de servidor, VM nem Oracle. O aplicativo Android guarda planejamentos, treinos, séries e cargas no próprio aparelho. Não há conta: quem tem o celular já tem os dados.
+
+Para gerar o APK de teste, no diretório `frontend`:
+
+```shell
+npm ci
+npm run build
+npx cap sync android
+cd android && ./gradlew assembleDebug
+```
+
+O arquivo fica em `frontend/android/app/build/outputs/apk/debug/app-debug.apk`. Ele é assinado com a chave de debug e pode ser instalado por sideload. O modelo de planilha continua disponível no app, e a importação XLSX, com prévia, roda no celular.
+
+O backend Java segue no repositório para quem quiser a versão com servidor. O aplicativo não o utiliza.
+
 ## Tecnologias
 
 - Java 25, Quarkus 3.40 LTS e Maven.

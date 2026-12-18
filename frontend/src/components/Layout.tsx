@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router'
-import { useAuth } from '../context/AuthContext'
 import { Logo } from './Logo'
 import { ThemeSwitch } from './ThemeSwitch'
 
@@ -143,9 +142,6 @@ function InstallHint() {
 }
 
 export function Layout() {
-  const { state, logout } = useAuth()
-  const user = state.status === 'authenticated' ? state.user : null
-
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -153,12 +149,10 @@ export function Layout() {
           <NavLink className="sidebar-brand" to="/" aria-label="TrainingBook, início">
             <Logo />
           </NavLink>
-          {user && (
-            <div className="sidebar-user">
-              <strong>{user.name}</strong>
-              <span>{user.email}</span>
-            </div>
-          )}
+          <div className="sidebar-user">
+            <strong>Neste aparelho</strong>
+            <span>Os treinos ficam salvos aqui, sem conta.</span>
+          </div>
           <nav aria-label="Navegação principal">
             {links.map((link) => (
               <NavLink
@@ -177,11 +171,6 @@ export function Layout() {
         </div>
         <div className="sidebar-footer">
           <ThemeSwitch />
-          {user && (
-            <button className="button secondary sidebar-logout" type="button" onClick={logout}>
-              Sair
-            </button>
-          )}
         </div>
       </aside>
 
@@ -191,14 +180,7 @@ export function Layout() {
             <img src="/favicon.svg" alt="" width={28} height={28} />
             <span>TrainingBook</span>
           </NavLink>
-          {user && (
-            <div className="topbar-user">
-              <span className="topbar-name">{user.name}</span>
-              <button className="button secondary topbar-logout" type="button" onClick={logout}>
-                Sair
-              </button>
-            </div>
-          )}
+          <span className="topbar-name">Neste aparelho</span>
         </div>
         <ThemeSwitch />
       </header>
