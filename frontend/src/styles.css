@@ -32,45 +32,13 @@
   --radius: 18px;
   --sidebar: 252px;
   --topbar: 56px;
-  --topbar-mobile: 116px;
+  --topbar-mobile: 56px;
   --tabbar: 62px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --font: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-}
-
-[data-theme='dark'] {
-  color-scheme: dark;
-  --bg: #2c2e32;
-  --bg-soft: #34373c;
-  --surface: #3a3d42;
-  --surface-2: #44474d;
-  --field: #26282c;
-  --line: rgba(243, 241, 236, 0.12);
-  --line-strong: rgba(243, 241, 236, 0.22);
-  --ink: #f3f1ec;
-  --muted: #c8c3ba;
-  --faint: #a39e95;
-  --accent: #e4dccf;
-  --accent-soft: rgba(228, 220, 207, 0.14);
-  --primary: #e6e1d8;
-  --primary-ink: #2a2825;
-  --danger: #e7b2ac;
-  --danger-ink: #f6ddd9;
-  --danger-bg: #4a3534;
-  --ok: #e6e1d8;
-  --ok-ink: #f3f1ec;
-  --ok-bg: #3e4246;
-  --note: #a89880;
-  --note-ink: #f0e6d4;
-  --note-bg: #4a4338;
-  --chart: #e4dccf;
-  --shadow: 0 16px 36px rgba(0, 0, 0, 0.22);
-  --sidebar-bg: rgba(44, 46, 50, 0.97);
-  --topbar-bg: rgba(44, 46, 50, 0.94);
-  --backdrop: rgba(18, 19, 21, 0.62);
 }
 
 * {
@@ -1423,6 +1391,9 @@ td strong {
   }
 
   .app-topbar {
+    flex-wrap: nowrap;
+    height: calc(var(--topbar) + var(--safe-top));
+    padding-bottom: 0;
     position: fixed;
     z-index: 30;
     top: 0;
@@ -1442,11 +1413,6 @@ td strong {
     border-bottom: 1px solid var(--line);
     background: var(--topbar-bg);
     backdrop-filter: blur(16px);
-  }
-
-  .app-topbar .theme-switch {
-    display: grid;
-    flex: 1 0 100%;
   }
 
   .mobile-nav {
@@ -1511,6 +1477,10 @@ td strong {
     width: 100%;
   }
 
+  .workout-context {
+    grid-template-columns: 1fr 1fr;
+  }
+
   .header-selects,
   .metrics-header-selects,
   .form-grid,
@@ -1539,6 +1509,10 @@ td strong {
     grid-column: 1 / -1;
   }
 
+  .workout-context {
+    grid-template-columns: 1fr 1fr;
+  }
+
   .page-header,
   .phase-panel,
   .toolbar,
@@ -1558,6 +1532,96 @@ td strong {
 
   .planning-card p {
     min-height: 0;
+  }
+
+  .training-setup {
+    margin-bottom: 16px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface);
+  }
+
+  .training-setup summary {
+    min-height: 48px;
+    padding: 12px 14px;
+    color: var(--ink);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .training-setup .import-label,
+  .training-setup .phase-panel {
+    margin: 0 12px 12px;
+  }
+
+  .session-done,
+  .session-done-note {
+    width: 100%;
+    min-height: 56px;
+    margin-top: 12px;
+  }
+
+  .session-done-note {
+    min-height: 0;
+    margin: 8px 0 0;
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .set-logger {
+    display: grid;
+    gap: 10px;
+  }
+
+  .set-logger-prescription,
+  .set-logger-previous,
+  .set-logger-status {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .set-logger-rows {
+    display: grid;
+    gap: 10px;
+  }
+
+  .set-log-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--bg);
+  }
+
+  .set-log-index {
+    grid-column: 1 / -1;
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .set-log-row.dropped {
+    border-color: var(--note);
+    background: var(--note-bg);
+  }
+
+  .load-drop {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--note-ink);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .set-logger-actions {
+    display: grid;
+    gap: 8px;
+  }
+
+  .set-logger-actions .button {
+    width: 100%;
   }
 
   .install-hint {

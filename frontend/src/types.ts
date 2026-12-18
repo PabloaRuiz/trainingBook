@@ -9,6 +9,7 @@ export interface Exercise {
   prescription: string | null
   prescribedLoadKg: number | null
   executedSets: ExecutedSet[]
+  completed?: boolean
 }
 
 export interface ExecutedSet {
@@ -156,7 +157,10 @@ export type PlanningPhase = 'ADAPTATION' | 'BASE' | 'MAXIMUM'
 export type PlanningInput = Pick<Planning, 'title' | 'description' | 'numberOfWeeks'>
 export type WeekInput = Pick<Week, 'phase'>
 export type SessionInput = Pick<Session, 'name' | 'dayOfWeek'>
-export type ExerciseInput = Pick<Exercise, 'name' | 'sets' | 'repetitions' | 'load' | 'notes'>
+export type ExerciseInput = Pick<Exercise, 'name' | 'sets' | 'repetitions' | 'load' | 'notes'> & {
+  executedSets?: ExecutedSet[]
+  completed?: boolean
+}
 export type ManualSessionInput = SessionInput & { weekIds: string[]; exercises: ExerciseInput[] }
 export type AuthInput = { email: string; password: string }
 export type RegisterInput = { name: string; email: string; password: string }

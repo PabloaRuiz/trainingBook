@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
+import { Capacitor } from '@capacitor/core'
 import { Logo } from './Logo'
-import { ThemeSwitch } from './ThemeSwitch'
 
 const links = [
   { to: '/', label: 'Planejamentos', short: 'Planos', icon: DashboardIcon },
@@ -142,6 +142,9 @@ function InstallHint() {
 }
 
 export function Layout() {
+  const location = useLocation()
+  const showInstallHint = !Capacitor.isNativePlatform() && !location.pathname.startsWith('/treinos')
+
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -169,9 +172,6 @@ export function Layout() {
             ))}
           </nav>
         </div>
-        <div className="sidebar-footer">
-          <ThemeSwitch />
-        </div>
       </aside>
 
       <header className="app-topbar">
@@ -182,11 +182,10 @@ export function Layout() {
           </NavLink>
           <span className="topbar-name">Neste aparelho</span>
         </div>
-        <ThemeSwitch />
       </header>
 
       <main className="content">
-        <InstallHint />
+        {showInstallHint && <InstallHint />}
         <Outlet />
       </main>
 
