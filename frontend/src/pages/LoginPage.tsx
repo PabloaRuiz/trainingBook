@@ -14,7 +14,7 @@ export function LoginPage() {
     <AuthForm
       mode="login"
       title="Entrar no TrainingBook"
-      subtitle="Acesse seus planejamentos, métricas e treinos com um único usuário."
+      subtitle="Seus planejamentos, treinos e métricas ficam nesta conta."
       actionLabel="Entrar"
       switchHref="/cadastro"
       switchLabel="Criar nova conta"

@@ -104,12 +104,12 @@ export function AuthForm(props: Props) {
             />
           </label>
           <div className="form-actions auth-actions">
+            <button className="button primary" type="submit" disabled={submitting}>
+              {submitting ? (props.mode === 'login' ? 'Entrando...' : 'Criando conta...') : props.actionLabel}
+            </button>
             <Link className="text-link" to={props.switchHref}>
               {props.switchLabel}
             </Link>
-            <button className="button primary" type="submit" disabled={submitting}>
-              {submitting ? 'Entrando...' : props.actionLabel}
-            </button>
           </div>
         </form>
       </div>

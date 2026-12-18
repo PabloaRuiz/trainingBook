@@ -76,9 +76,9 @@ export function PlanningsPage() {
     <div>
       <header className="page-header">
         <div>
-          <span className="eyebrow">Organização do ciclo</span>
+          <span className="eyebrow">Ciclos</span>
           <h1>Planejamentos</h1>
-          <p>Encontre um ciclo existente ou crie a próxima etapa da sua evolução.</p>
+          <p>Seus ciclos de treino e o quanto cada um já andou.</p>
         </div>
         <button className="button primary" onClick={() => setEditor('new')}>
           + Novo planejamento

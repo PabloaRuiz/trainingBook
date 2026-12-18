@@ -3,6 +3,25 @@ import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import './styles.css'
 
+function syncDisplayMode() {
+  const iosStandalone =
+    'standalone' in navigator &&
+    Boolean((navigator as Navigator & { standalone?: boolean }).standalone)
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || iosStandalone
+  document.documentElement.classList.toggle('is-standalone', standalone)
+}
+
+syncDisplayMode()
+window.matchMedia('(display-mode: standalone)').addEventListener('change', syncDisplayMode)
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {
+      // Sem o service worker o site continua usável; a instalação pode falhar neste carregamento.
+    })
+  })
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
