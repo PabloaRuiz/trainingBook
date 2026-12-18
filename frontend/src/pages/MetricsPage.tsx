@@ -120,9 +120,9 @@ export function MetricsPage() {
     <div>
       <header className="page-header training-header">
         <div>
-          <span className="eyebrow">Acompanhamento do ciclo</span>
+          <span className="eyebrow">Evolução</span>
           <h1>Métricas</h1>
-          <p>Visualize evolução de carga, aderência e lacunas de registro em cada planejamento.</p>
+          <p>Carga, volume, RPE e o que ficou de fora do gráfico.</p>
         </div>
         <div className="header-selects metrics-header-selects">
           <label>
@@ -262,6 +262,7 @@ export function MetricsPage() {
                     </svg>
                   )}
                 </div>
+                <p className="chart-scroll-hint">Arraste para o lado para ver todas as semanas.</p>
               </section>
 
               <section className="metrics-table-panel">

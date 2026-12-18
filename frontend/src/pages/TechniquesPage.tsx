@@ -100,9 +100,9 @@ export function TechniquesPage() {
     <div>
       <header className="page-header">
         <div>
-          <span className="eyebrow">Referência prática</span>
+          <span className="eyebrow">Referência</span>
           <h1>Técnicas de treino</h1>
-          <p>Consulte métodos de intensidade e autoregulação para decidir quando e como usar cada um.</p>
+          <p>Quando cada método ajuda, e quando é melhor deixar para outra hora.</p>
         </div>
       </header>
       <div className="toolbar">

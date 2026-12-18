@@ -16,6 +16,10 @@ import type {
   Week,
 } from '../types'
 
+function recordedSets(exercise: Exercise) {
+  return exercise.executedSets?.filter((set) => set.loadKg !== null && set.repetitions !== null) ?? []
+}
+
 const dayLabels: Record<string, string> = {
   MONDAY: 'Segunda-feira',
   TUESDAY: 'Terça-feira',
@@ -191,9 +195,9 @@ export function TrainingPage() {
     <div>
       <header className="page-header training-header">
         <div>
-          <span className="eyebrow">Execução do planejamento</span>
+          <span className="eyebrow">Sessões</span>
           <h1>Treinos</h1>
-          <p>Organize sessões, exercícios e progressão semanal.</p>
+          <p>Sessões, exercícios e o registro de cada série.</p>
         </div>
         <div className="header-selects">
           <label>
@@ -428,7 +432,20 @@ export function TrainingPage() {
                           </div>
                           <div>
                             <dt>Execução</dt>
-                            <dd>{exercise.executedSets?.filter((set) => set.loadKg !== null && set.repetitions !== null).length || '—'} série(s) registrada(s)</dd>
+                            <dd>
+                              {recordedSets(exercise).length === 0 ? (
+                                '—'
+                              ) : (
+                                <ul className="set-lines">
+                                  {recordedSets(exercise).map((set) => (
+                                    <li key={set.id}>
+                                      S{set.setNumber}: {set.loadKg} kg × {set.repetitions}
+                                      {set.rpe == null ? '' : ` · RPE ${set.rpe}`}
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
+                            </dd>
                           </div>
                           <div>
                             <dt>Observações</dt>

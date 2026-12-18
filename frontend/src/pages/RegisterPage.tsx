@@ -14,7 +14,7 @@ export function RegisterPage() {
     <AuthForm
       mode="register"
       title="Criar conta no TrainingBook"
-      subtitle="Cadastre seu usuário para manter os planejamentos isolados por pessoa."
+      subtitle="A conta guarda os treinos só seus."
       actionLabel="Criar conta"
       switchHref="/login"
       switchLabel="Já tenho conta"

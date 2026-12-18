@@ -1,13 +1,19 @@
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router'
-import { useAuth } from '../context/AuthContext'
-import logo from '../../img/trainingbook-logo.svg'
+import { Logo } from './Logo'
+import { ThemeSwitch } from './ThemeSwitch'
 
 const links = [
-  { to: '/', label: 'Planejamentos', icon: DashboardIcon },
-  { to: '/metricas', label: 'Métricas', icon: ChartIcon },
-  { to: '/treinos', label: 'Treinos', icon: DumbbellIcon },
-  { to: '/tecnicas', label: 'Técnicas', icon: BookIcon },
+  { to: '/', label: 'Planejamentos', short: 'Planos', icon: DashboardIcon },
+  { to: '/treinos', label: 'Treinos', short: 'Treinos', icon: DumbbellIcon },
+  { to: '/metricas', label: 'Métricas', short: 'Métricas', icon: ChartIcon },
+  { to: '/tecnicas', label: 'Técnicas', short: 'Técnicas', icon: BookIcon },
 ]
+
+type InstallPrompt = Event & {
+  prompt: () => Promise<void>
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
+}
 
 function DashboardIcon() {
   return (
@@ -23,34 +29,10 @@ function DashboardIcon() {
 function ChartIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M4 19h16"
-        fill="none"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeWidth="2"
-      />
-      <path
-        d="M7 16V9"
-        fill="none"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeWidth="2"
-      />
-      <path
-        d="M12 16V5"
-        fill="none"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeWidth="2"
-      />
-      <path
-        d="M17 16v-4"
-        fill="none"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeWidth="2"
-      />
+      <path d="M4 19h16" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2" />
+      <path d="M7 16V9" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2" />
+      <path d="M12 16V5" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2" />
+      <path d="M17 16v-4" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2" />
     </svg>
   )
 }
@@ -83,53 +65,94 @@ function BookIcon() {
   )
 }
 
-function LogoutIcon() {
+function InstallHint() {
+  const [chromiumPrompt, setChromiumPrompt] = useState<InstallPrompt | null>(null)
+  const [iosHint, setIosHint] = useState(false)
+
+  useEffect(() => {
+    const standalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true
+    if (standalone) return
+
+    const onPrompt = (event: Event) => {
+      event.preventDefault()
+      if (sessionStorage.getItem('trainingbook.installDismissed') === '1') return
+      setChromiumPrompt(event as InstallPrompt)
+    }
+    window.addEventListener('beforeinstallprompt', onPrompt)
+
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent)
+    if (ios && localStorage.getItem('trainingbook.iosInstallDismissed') !== '1') {
+      setIosHint(true)
+    }
+
+    return () => window.removeEventListener('beforeinstallprompt', onPrompt)
+  }, [])
+
+  if (chromiumPrompt) {
+    return (
+      <div className="install-hint" role="region" aria-label="Instalar aplicativo">
+        <p>Instale o TrainingBook na tela inicial para abrir sem a barra do navegador.</p>
+        <div className="install-hint-actions">
+          <button
+            className="button primary"
+            type="button"
+            onClick={() => {
+              void chromiumPrompt.prompt()
+              setChromiumPrompt(null)
+            }}
+          >
+            Instalar
+          </button>
+          <button
+            className="button secondary"
+            type="button"
+            onClick={() => {
+              sessionStorage.setItem('trainingbook.installDismissed', '1')
+              setChromiumPrompt(null)
+            }}
+          >
+            Agora não
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  if (!iosHint) return null
+
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M10 17l5-5-5-5"
-        fill="none"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="2"
-      />
-      <path
-        d="M15 12H4"
-        fill="none"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeWidth="2"
-      />
-      <path
-        d="M20 4v16"
-        fill="none"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeWidth="2"
-      />
-    </svg>
+    <div className="install-hint" role="region" aria-label="Instalar aplicativo">
+      <p>No iPhone, toque em Compartilhar e escolha Adicionar à Tela de Início.</p>
+      <div className="install-hint-actions">
+        <button
+          className="button secondary"
+          type="button"
+          onClick={() => {
+            localStorage.setItem('trainingbook.iosInstallDismissed', '1')
+            setIosHint(false)
+          }}
+        >
+          Entendi
+        </button>
+      </div>
+    </div>
   )
 }
 
 export function Layout() {
-  const { state, logout } = useAuth()
-
   return (
     <div className="app-shell">
       <aside className="sidebar">
         <div className="sidebar-main">
           <NavLink className="sidebar-brand" to="/" aria-label="TrainingBook, início">
-            <img src={logo} alt="TrainingBook" />
+            <Logo />
           </NavLink>
-          {state.status === 'authenticated' && (
-            <div className="sidebar-user">
-              <div>
-                <strong>{state.user.name}</strong>
-                <span>{state.user.email}</span>
-              </div>
-            </div>
-          )}
+          <div className="sidebar-user">
+            <strong>Neste aparelho</strong>
+            <span>Os treinos ficam salvos aqui, sem conta.</span>
+          </div>
           <nav aria-label="Navegação principal">
             {links.map((link) => (
               <NavLink
@@ -146,20 +169,27 @@ export function Layout() {
             ))}
           </nav>
         </div>
-        {state.status === 'authenticated' && (
-          <div className="sidebar-footer">
-            <button className="button secondary sidebar-logout" type="button" onClick={logout}>
-              Sair
-            </button>
-          </div>
-        )}
+        <div className="sidebar-footer">
+          <ThemeSwitch />
+        </div>
       </aside>
+
+      <header className="app-topbar">
+        <div className="topbar-row">
+          <NavLink className="topbar-brand" to="/" aria-label="TrainingBook, início">
+            <img src="/favicon.svg" alt="" width={28} height={28} />
+            <span>TrainingBook</span>
+          </NavLink>
+          <span className="topbar-name">Neste aparelho</span>
+        </div>
+        <ThemeSwitch />
+      </header>
+
       <main className="content">
-        <NavLink className="mobile-brand" to="/" aria-label="TrainingBook, início">
-          <img src={logo} alt="TrainingBook" />
-        </NavLink>
+        <InstallHint />
         <Outlet />
       </main>
+
       <nav className="mobile-nav" aria-label="Navegação principal">
         {links.map((link) => (
           <NavLink
@@ -171,17 +201,9 @@ export function Layout() {
             <span className="nav-icon" aria-hidden="true">
               <link.icon />
             </span>
-            {link.label}
+            {link.short}
           </NavLink>
         ))}
-        {state.status === 'authenticated' && (
-          <button className="mobile-logout nav-link" type="button" onClick={logout}>
-            <span className="nav-icon" aria-hidden="true">
-              <LogoutIcon />
-            </span>
-            Sair
-          </button>
-        )}
       </nav>
     </div>
   )
