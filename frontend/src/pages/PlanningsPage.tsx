@@ -75,14 +75,7 @@ export function PlanningsPage() {
   return (
     <div>
       <header className="page-header">
-        <div>
-          <span className="eyebrow">Ciclos</span>
-          <h1>Planejamentos</h1>
-          <p>Seus ciclos de treino e o quanto cada um já andou.</p>
-        </div>
-        <button className="button primary" onClick={() => setEditor('new')}>
-          + Novo planejamento
-        </button>
+        <h1>Planejamentos</h1>
       </header>
 
       {error && <div className="alert error">{error}</div>}
@@ -96,7 +89,6 @@ export function PlanningsPage() {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
-        <span className="result-count">{filtered.length} planejamento(s)</span>
       </div>
 
       {loading ? (
@@ -104,16 +96,16 @@ export function PlanningsPage() {
       ) : filtered.length === 0 ? (
         <div className="empty-state">
           <h2>Nenhum planejamento encontrado</h2>
-          <p>Crie um planejamento para começar a organizar seus treinos.</p>
+          <button className="button secondary" type="button" onClick={() => setEditor('new')}>
+            Novo planejamento
+          </button>
         </div>
       ) : (
         <section className="planning-grid" aria-label="Lista de planejamentos">
           {filtered.map((planning) => (
             <article className="planning-card" key={planning.id}>
-              <div className="card-accent" />
-              <span className="pill">{planning.numberOfWeeks} semanas</span>
               <h2>{planning.title}</h2>
-              <p>{planning.description || 'Sem descrição.'}</p>
+              {planning.description ? <p>{planning.description}</p> : null}
               <div className="planning-progress" aria-label={`Progresso de ${planning.title}`}>
                 <div className="progress-label">
                   <strong>{planning.progressPercentage}% concluído</strong>
@@ -148,6 +140,11 @@ export function PlanningsPage() {
             </article>
           ))}
         </section>
+      )}
+      {!loading && filtered.length > 0 && (
+        <button className="text-button add-quiet" type="button" onClick={() => setEditor('new')}>
+          Novo planejamento
+        </button>
       )}
 
       {editor && (

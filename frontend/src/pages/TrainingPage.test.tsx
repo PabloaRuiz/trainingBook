@@ -74,7 +74,7 @@ describe('TrainingPage', () => {
 
     render(<TrainingPage />)
 
-    await user.click(await screen.findByRole('button', { name: '+ Adicionar exercício' }))
+    await user.click(await screen.findByRole('button', { name: 'Adicionar exercício' }))
     expect(screen.getByRole('dialog', { name: 'Novo exercício' })).toBeInTheDocument()
   })
 
@@ -145,7 +145,7 @@ describe('TrainingPage', () => {
     render(<TrainingPage />)
 
     await user.click(await screen.findByRole('button', { name: 'Marcar como concluído' }))
-    expect(await screen.findByRole('button', { name: 'Concluído' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Treino feito' })).toBeInTheDocument()
   })
 
   it('gera prévia da planilha antes de importar', async () => {

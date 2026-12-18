@@ -2,10 +2,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ExerciseForm, ManualSessionForm, SessionForm } from '../components/Forms'
 import { Modal } from '../components/Modal'
+import { SetLogger } from '../components/SetLogger'
+import { saveTemplateSpreadsheet } from '../local/templateFile'
 import { planningApi } from '../services/api'
 import { planningSelection } from '../services/selection'
 import type {
   Exercise,
+  ExecutedSet,
   ExerciseInput,
   ManualSessionInput,
   Planning,
@@ -151,6 +154,21 @@ export function TrainingPage() {
     await runMutation(() => planningApi.removeExercise(planning.id, week.id, sessionId, exercise.id))
   }
 
+  async function saveLoggedSets(sessionId: string, exercise: Exercise, sets: ExecutedSet[], completed: boolean) {
+    if (!planning || !week) return
+    await runMutation(() =>
+      planningApi.updateExercise(planning.id, week.id, sessionId, exercise.id, {
+        name: exercise.name,
+        sets: exercise.sets,
+        repetitions: exercise.repetitions,
+        load: exercise.load,
+        notes: exercise.notes,
+        executedSets: sets,
+        completed,
+      }),
+    )
+  }
+
   async function toggleSessionCompletion(session: Session) {
     if (!planning || !week) return
     await runMutation(() =>
@@ -194,12 +212,8 @@ export function TrainingPage() {
   return (
     <div>
       <header className="page-header training-header">
-        <div>
-          <span className="eyebrow">Sessões</span>
-          <h1>Treinos</h1>
-          <p>Sessões, exercícios e o registro de cada série.</p>
-        </div>
-        <div className="header-selects">
+        <h1 className="visually-hidden">Treinos</h1>
+        <div className="header-selects workout-context">
           <label>
             Planejamento
             <select value={planning?.id || ''} onChange={(event) => changePlanning(event.target.value)}>
@@ -220,33 +234,6 @@ export function TrainingPage() {
               ))}
             </select>
           </label>
-          <div className="import-label">
-            <span className="control-label">Importação</span>
-            <a className="button subtle template-download" href="/modelo-treino.xlsx" download>
-              Baixar modelo XLSX
-            </a>
-            <button
-              className="button secondary"
-              type="button"
-              onClick={() => document.getElementById('spreadsheet-import-input')?.click()}
-              disabled={!planning || importingPreview}
-            >
-              {importingPreview ? 'Gerando prévia...' : 'Importar planilha'}
-            </button>
-            <input
-              id="spreadsheet-import-input"
-              className="visually-hidden"
-              type="file"
-              accept=".xlsx"
-              aria-label="Importar planilha"
-              onChange={(event) => {
-                const file = event.target.files?.[0] || null
-                void previewImport(file)
-                event.currentTarget.value = ''
-              }}
-            />
-            <small className="template-help">A prévia aparece antes de qualquer substituição.</small>
-          </div>
         </div>
       </header>
 
@@ -264,6 +251,44 @@ export function TrainingPage() {
         </div>
       ) : (
         <>
+          <details className="training-setup">
+            <summary>Planilha e fase da semana</summary>
+            <div className="import-label">
+              <span className="control-label">Importação</span>
+              <a
+                className="button subtle template-download"
+                href="/modelo-treino.xlsx"
+                download
+                onClick={(event) => {
+                  void saveTemplateSpreadsheet(event).catch((reason: unknown) => {
+                    setError(reason instanceof Error ? reason.message : 'Não foi possível salvar o modelo.')
+                  })
+                }}
+              >
+                Baixar modelo XLSX
+              </a>
+              <button
+                className="button secondary"
+                type="button"
+                onClick={() => document.getElementById('spreadsheet-import-input')?.click()}
+                disabled={!planning || importingPreview}
+              >
+                {importingPreview ? 'Gerando prévia...' : 'Importar planilha'}
+              </button>
+              <input
+                id="spreadsheet-import-input"
+                className="visually-hidden"
+                type="file"
+                accept=".xlsx"
+                aria-label="Importar planilha"
+                onChange={(event) => {
+                  const file = event.target.files?.[0] || null
+                  void previewImport(file)
+                  event.currentTarget.value = ''
+                }}
+              />
+              <small className="template-help">A prévia aparece antes de qualquer substituição.</small>
+            </div>
           <section className="phase-panel">
             <div>
               <span className="eyebrow">Semana {week.weekNumber}</span>
@@ -288,48 +313,37 @@ export function TrainingPage() {
               Salvar fase
             </button>
           </section>
-
-          <div className="section-heading">
-            <div>
-              <h2>Sessões da semana</h2>
-              <p>{week.sessions.length} treino(s) configurado(s)</p>
-            </div>
-            <button className="button primary" onClick={() => setEditor({ kind: 'create-session' })}>
-              + Montar treino
-            </button>
-          </div>
+          </details>
 
           {week.sessions.length === 0 ? (
-            <div className="empty-state compact">Adicione a primeira sessão desta semana.</div>
+            <div className="empty-state compact">
+              <p>Nenhum treino nesta semana.</p>
+              <button className="button secondary" type="button" onClick={() => setEditor({ kind: 'create-session' })}>
+                Novo treino
+              </button>
+            </div>
           ) : (
             <div className="session-list">
               {week.sessions.map((session) => (
                 <article className="session-card" key={session.id}>
-                  <header>
+                  <header className="session-title">
                     <div>
-                      <span className="pill">{dayLabels[session.dayOfWeek] || session.dayOfWeek}</span>
-                      <h3>{session.name}</h3>
-                      <div className="session-status">
-                        <button
-                          className={session.completed ? 'button success' : 'button subtle'}
-                          type="button"
-                          onClick={() => void toggleSessionCompletion(session)}
-                        >
-                          {session.completed ? 'Concluído' : 'Marcar como concluído'}
-                        </button>
-                      </div>
+                      <p className="session-day">{dayLabels[session.dayOfWeek] || session.dayOfWeek}</p>
+                      <h2>{session.name}</h2>
                     </div>
-                    <div className="inline-actions">
-                      <button className="text-button" onClick={() => setEditor({ kind: 'session', session })}>
-                        Editar
+                    <details className="quiet-actions">
+                      <summary>Mais</summary>
+                      <button className="text-button" type="button" onClick={() => setEditor({ kind: 'session', session })}>
+                        Editar treino
                       </button>
                       <button
                         className="text-button danger"
+                        type="button"
                         onClick={() => setPendingDeletion({ kind: 'session', session })}
                       >
-                        Excluir
+                        Excluir treino
                       </button>
-                    </div>
+                    </details>
                   </header>
                   <div className="exercise-table-wrap">
                     <table>
@@ -396,7 +410,8 @@ export function TrainingPage() {
                       <article className="exercise-card" key={exercise.id}>
                         <div className="exercise-card-header">
                           <strong>{exercise.name}</strong>
-                          <div className="inline-actions">
+                          <details className="quiet-actions">
+                            <summary>Mais</summary>
                             <button
                               className="text-button"
                               type="button"
@@ -404,7 +419,7 @@ export function TrainingPage() {
                                 setEditor({ kind: 'exercise', sessionId: session.id, exercise })
                               }
                             >
-                              Editar
+                              Editar exercício
                             </button>
                             <button
                               className="text-button danger"
@@ -413,56 +428,41 @@ export function TrainingPage() {
                                 setPendingDeletion({ kind: 'exercise', sessionId: session.id, exercise })
                               }
                             >
-                              Excluir
+                              Excluir exercício
                             </button>
-                          </div>
+                          </details>
                         </div>
-                        <dl className="exercise-metadata">
-                          <div>
-                            <dt>Séries</dt>
-                            <dd>{exercise.sets ?? '—'}</dd>
-                          </div>
-                          <div>
-                            <dt>Reps prescritas</dt>
-                            <dd>{exercise.prescription?.match(/\d+\s*[–-]\s*\d+/)?.[0] || exercise.repetitions || '—'}</dd>
-                          </div>
-                          <div>
-                            <dt>Carga prescrita</dt>
-                            <dd>{exercise.prescribedLoadKg ? `${exercise.prescribedLoadKg} kg` : exercise.load || '—'}</dd>
-                          </div>
-                          <div>
-                            <dt>Execução</dt>
-                            <dd>
-                              {recordedSets(exercise).length === 0 ? (
-                                '—'
-                              ) : (
-                                <ul className="set-lines">
-                                  {recordedSets(exercise).map((set) => (
-                                    <li key={set.id}>
-                                      S{set.setNumber}: {set.loadKg} kg × {set.repetitions}
-                                      {set.rpe == null ? '' : ` · RPE ${set.rpe}`}
-                                    </li>
-                                  ))}
-                                </ul>
-                              )}
-                            </dd>
-                          </div>
-                          <div>
-                            <dt>Observações</dt>
-                            <dd>{exercise.notes || '—'}</dd>
-                          </div>
-                        </dl>
+                        <SetLogger
+                          planning={planning}
+                          week={week}
+                          exercise={exercise}
+                          onSave={(current, sets, completed) =>
+                            saveLoggedSets(session.id, current, sets, completed)
+                          }
+                        />
+                        {exercise.notes?.trim() ? <p className="exercise-notes">{exercise.notes}</p> : null}
                       </article>
                     ))}
                   </div>
                   <button
-                    className="button subtle"
+                    className="text-button add-quiet"
+                    type="button"
                     onClick={() => setEditor({ kind: 'exercise', sessionId: session.id })}
                   >
-                    + Adicionar exercício
+                    Adicionar exercício
+                  </button>
+                  <button
+                    className={session.completed ? 'button success session-done' : 'button primary session-done'}
+                    type="button"
+                    onClick={() => void toggleSessionCompletion(session)}
+                  >
+                    {session.completed ? 'Treino feito' : 'Marcar como concluído'}
                   </button>
                 </article>
               ))}
+              <button className="text-button add-quiet" type="button" onClick={() => setEditor({ kind: 'create-session' })}>
+                Novo treino
+              </button>
             </div>
           )}
         </>

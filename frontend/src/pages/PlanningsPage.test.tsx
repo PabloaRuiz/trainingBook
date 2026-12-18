@@ -80,7 +80,7 @@ describe('PlanningsPage', () => {
       </MemoryRouter>,
     )
 
-    await user.click(await screen.findByRole('button', { name: '+ Novo planejamento' }))
+    await user.click(await screen.findByRole('button', { name: 'Novo planejamento' }))
     await user.type(screen.getByLabelText('Título'), 'Novo ciclo')
     await user.click(screen.getByRole('button', { name: 'Salvar' }))
 

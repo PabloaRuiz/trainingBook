@@ -5,15 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#f3eee6" />
     <script>
-      (function () {
-        var stored = localStorage.getItem('trainingbook.theme')
-        var systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-        var theme = stored === 'light' || stored === 'dark' ? stored : systemDark ? 'dark' : 'light'
-        document.documentElement.dataset.theme = theme
-        var color = theme === 'dark' ? '#2c2e32' : '#f3eee6'
-        var meta = document.querySelector('meta[name="theme-color"]')
-        if (meta) meta.setAttribute('content', color)
-      })()
+      document.documentElement.dataset.theme = 'light'
     </script>
     <meta name="description" content="Planeje seus treinos, registre cada série e acompanhe sua evolução." />
     <meta name="mobile-web-app-capable" content="yes" />

@@ -32,45 +32,13 @@
   --radius: 18px;
   --sidebar: 252px;
   --topbar: 56px;
-  --topbar-mobile: 116px;
+  --topbar-mobile: 56px;
   --tabbar: 62px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --font: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-}
-
-[data-theme='dark'] {
-  color-scheme: dark;
-  --bg: #2c2e32;
-  --bg-soft: #34373c;
-  --surface: #3a3d42;
-  --surface-2: #44474d;
-  --field: #26282c;
-  --line: rgba(243, 241, 236, 0.12);
-  --line-strong: rgba(243, 241, 236, 0.22);
-  --ink: #f3f1ec;
-  --muted: #c8c3ba;
-  --faint: #a39e95;
-  --accent: #e4dccf;
-  --accent-soft: rgba(228, 220, 207, 0.14);
-  --primary: #e6e1d8;
-  --primary-ink: #2a2825;
-  --danger: #e7b2ac;
-  --danger-ink: #f6ddd9;
-  --danger-bg: #4a3534;
-  --ok: #e6e1d8;
-  --ok-ink: #f3f1ec;
-  --ok-bg: #3e4246;
-  --note: #a89880;
-  --note-ink: #f0e6d4;
-  --note-bg: #4a4338;
-  --chart: #e4dccf;
-  --shadow: 0 16px 36px rgba(0, 0, 0, 0.22);
-  --sidebar-bg: rgba(44, 46, 50, 0.97);
-  --topbar-bg: rgba(44, 46, 50, 0.94);
-  --backdrop: rgba(18, 19, 21, 0.62);
 }
 
 * {
@@ -510,7 +478,6 @@ form {
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 240px;
   padding: 22px;
   overflow: hidden;
 }
@@ -523,7 +490,7 @@ form {
 }
 
 .planning-card h2 {
-  margin: 14px 0 8px;
+  margin: 0 0 8px;
 }
 
 .planning-card p,
@@ -533,7 +500,7 @@ form {
 
 .planning-card p {
   flex: 1;
-  min-height: 44px;
+  margin-top: 0;
 }
 
 .planning-progress {
@@ -669,9 +636,22 @@ form {
   margin-bottom: 14px;
 }
 
-.session-card h3 {
-  margin: 8px 0 0;
-  font-size: 20px;
+.session-day {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.session-card h2 {
+  margin: 2px 0 0;
+  font-size: 22px;
+}
+
+.add-quiet {
+  min-height: 48px;
+  justify-content: flex-start;
+  padding: 0 2px;
+  font-weight: 650;
 }
 
 .session-status {
@@ -1423,6 +1403,9 @@ td strong {
   }
 
   .app-topbar {
+    flex-wrap: nowrap;
+    height: calc(var(--topbar) + var(--safe-top));
+    padding-bottom: 0;
     position: fixed;
     z-index: 30;
     top: 0;
@@ -1442,11 +1425,6 @@ td strong {
     border-bottom: 1px solid var(--line);
     background: var(--topbar-bg);
     backdrop-filter: blur(16px);
-  }
-
-  .app-topbar .theme-switch {
-    display: grid;
-    flex: 1 0 100%;
   }
 
   .mobile-nav {
@@ -1502,13 +1480,17 @@ td strong {
     padding:
       calc(var(--topbar-mobile) + var(--safe-top) + 16px)
       calc(16px + var(--safe-right))
-      calc(var(--tabbar) + var(--safe-bottom) + 24px)
+      calc(var(--tabbar) + var(--safe-bottom) + 88px)
       calc(16px + var(--safe-left));
   }
 
   .page-header .button,
   .section-heading .button {
     width: 100%;
+  }
+
+  .workout-context {
+    grid-template-columns: 1fr 1fr;
   }
 
   .header-selects,
@@ -1539,6 +1521,10 @@ td strong {
     grid-column: 1 / -1;
   }
 
+  .workout-context {
+    grid-template-columns: 1fr 1fr;
+  }
+
   .page-header,
   .phase-panel,
   .toolbar,
@@ -1558,6 +1544,157 @@ td strong {
 
   .planning-card p {
     min-height: 0;
+  }
+
+  .training-setup {
+    margin-bottom: 16px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface);
+  }
+
+  .training-setup summary {
+    min-height: 48px;
+    padding: 12px 14px;
+    color: var(--ink);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .training-setup .import-label,
+  .training-setup .phase-panel {
+    margin: 0 12px 12px;
+  }
+
+  .training-header {
+    margin-bottom: 10px;
+  }
+
+  .session-card {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .session-card > .session-title {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+
+  .exercise-card {
+    border: 0;
+    background: var(--surface);
+    box-shadow: none;
+  }
+
+  .session-done,
+  .session-done-note {
+    width: 100%;
+    min-height: 56px;
+    margin-top: 12px;
+  }
+
+  .session-done-note {
+    min-height: 0;
+    margin: 8px 0 0;
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .quiet-actions {
+    position: relative;
+    justify-self: end;
+  }
+
+  .quiet-actions summary {
+    min-height: 44px;
+    padding: 8px 4px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .quiet-actions summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .quiet-actions[open] {
+    display: grid;
+    justify-items: end;
+  }
+
+  .exercise-notes {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .set-logger-actions,
+  .session-done {
+    scroll-margin-bottom: calc(var(--tabbar) + var(--safe-bottom) + 24px);
+  }
+
+  .set-logger {
+    display: grid;
+    gap: 10px;
+  }
+
+  .set-logger-prescription,
+  .set-logger-previous,
+  .set-logger-status {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .set-logger-rows {
+    display: grid;
+    gap: 12px;
+  }
+
+  .set-log-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .set-log-index {
+    grid-column: 1 / -1;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 650;
+  }
+
+  .set-log-row.dropped {
+    padding: 8px;
+    border-radius: 12px;
+    background: var(--note-bg);
+  }
+
+  .load-drop {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--note-ink);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .set-logger-actions {
+    display: grid;
+    gap: 8px;
+  }
+
+  .set-logger-actions .button {
+    width: 100%;
   }
 
   .install-hint {
@@ -1627,15 +1764,13 @@ td strong {
   }
 
   .technique-item {
-    flex: 0 0 210px;
+    flex: 0 0 auto;
+    min-height: 48px;
     scroll-snap-align: start;
   }
 
   .technique-item span {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    display: none;
   }
 
   .technique-detail {
