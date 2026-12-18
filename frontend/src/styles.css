@@ -478,7 +478,6 @@ form {
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 240px;
   padding: 22px;
   overflow: hidden;
 }
@@ -491,7 +490,7 @@ form {
 }
 
 .planning-card h2 {
-  margin: 14px 0 8px;
+  margin: 0 0 8px;
 }
 
 .planning-card p,
@@ -501,7 +500,7 @@ form {
 
 .planning-card p {
   flex: 1;
-  min-height: 44px;
+  margin-top: 0;
 }
 
 .planning-progress {
@@ -637,9 +636,22 @@ form {
   margin-bottom: 14px;
 }
 
-.session-card h3 {
-  margin: 8px 0 0;
-  font-size: 20px;
+.session-day {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.session-card h2 {
+  margin: 2px 0 0;
+  font-size: 22px;
+}
+
+.add-quiet {
+  min-height: 48px;
+  justify-content: flex-start;
+  padding: 0 2px;
+  font-weight: 650;
 }
 
 .session-status {
@@ -1554,6 +1566,30 @@ td strong {
     margin: 0 12px 12px;
   }
 
+  .training-header {
+    margin-bottom: 10px;
+  }
+
+  .session-card {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .session-card > .session-title {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+
+  .exercise-card {
+    border: 0;
+    background: var(--surface);
+    box-shadow: none;
+  }
+
   .session-done,
   .session-done-note {
     width: 100%;
@@ -1618,27 +1654,29 @@ td strong {
 
   .set-logger-rows {
     display: grid;
-    gap: 10px;
+    gap: 12px;
   }
 
   .set-log-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
-    padding: 10px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    background: var(--bg);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
   }
 
   .set-log-index {
     grid-column: 1 / -1;
-    color: var(--ink);
-    font-weight: 700;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 650;
   }
 
   .set-log-row.dropped {
-    border-color: var(--note);
+    padding: 8px;
+    border-radius: 12px;
     background: var(--note-bg);
   }
 

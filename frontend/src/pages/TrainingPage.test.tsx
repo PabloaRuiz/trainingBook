@@ -74,7 +74,7 @@ describe('TrainingPage', () => {
 
     render(<TrainingPage />)
 
-    await user.click(await screen.findByRole('button', { name: '+ Adicionar exercício' }))
+    await user.click(await screen.findByRole('button', { name: 'Adicionar exercício' }))
     expect(screen.getByRole('dialog', { name: 'Novo exercício' })).toBeInTheDocument()
   })
 

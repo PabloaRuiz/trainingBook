@@ -212,11 +212,7 @@ export function TrainingPage() {
   return (
     <div>
       <header className="page-header training-header">
-        <div>
-          <span className="eyebrow">Sessões</span>
-          <h1>Treinos</h1>
-          <p>Sessões, exercícios e o registro de cada série.</p>
-        </div>
+        <h1 className="visually-hidden">Treinos</h1>
         <div className="header-selects workout-context">
           <label>
             Planejamento
@@ -319,27 +315,21 @@ export function TrainingPage() {
           </section>
           </details>
 
-          <div className="section-heading">
-            <div>
-              <h2>Sessões da semana</h2>
-              <p>{week.sessions.length} treino(s) configurado(s)</p>
-            </div>
-            <button className="button primary" onClick={() => setEditor({ kind: 'create-session' })}>
-              + Montar treino
-            </button>
-          </div>
-
           {week.sessions.length === 0 ? (
-            <div className="empty-state compact">Adicione a primeira sessão desta semana.</div>
+            <div className="empty-state compact">
+              <p>Nenhum treino nesta semana.</p>
+              <button className="button secondary" type="button" onClick={() => setEditor({ kind: 'create-session' })}>
+                Novo treino
+              </button>
+            </div>
           ) : (
             <div className="session-list">
               {week.sessions.map((session) => (
                 <article className="session-card" key={session.id}>
-                  <header>
+                  <header className="session-title">
                     <div>
-                      <span className="pill">{dayLabels[session.dayOfWeek] || session.dayOfWeek}</span>
-                      <h3>{session.name}</h3>
-                      {session.completed && <p className="session-done-note">Treino feito</p>}
+                      <p className="session-day">{dayLabels[session.dayOfWeek] || session.dayOfWeek}</p>
+                      <h2>{session.name}</h2>
                     </div>
                     <details className="quiet-actions">
                       <summary>Mais</summary>
@@ -455,10 +445,11 @@ export function TrainingPage() {
                     ))}
                   </div>
                   <button
-                    className="button subtle"
+                    className="text-button add-quiet"
+                    type="button"
                     onClick={() => setEditor({ kind: 'exercise', sessionId: session.id })}
                   >
-                    + Adicionar exercício
+                    Adicionar exercício
                   </button>
                   <button
                     className={session.completed ? 'button success session-done' : 'button primary session-done'}
@@ -469,6 +460,9 @@ export function TrainingPage() {
                   </button>
                 </article>
               ))}
+              <button className="text-button add-quiet" type="button" onClick={() => setEditor({ kind: 'create-session' })}>
+                Novo treino
+              </button>
             </div>
           )}
         </>

@@ -105,7 +105,7 @@ export function SetLogger({ planning, week, exercise, onSave }: Props) {
             void persist(rows, next)
           }}
         >
-          {completed ? 'Exercício feito' : 'Marcar exercício como feito'}
+          {completed ? 'Exercício feito' : 'Marcar feito'}
         </button>
         <button className="button primary" type="button" disabled={saving} onClick={() => void persist(rows, completed)}>
           {saving ? 'Salvando...' : 'Salvar pesos'}
