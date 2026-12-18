@@ -341,17 +341,19 @@ export function TrainingPage() {
                       <h3>{session.name}</h3>
                       {session.completed && <p className="session-done-note">Treino feito</p>}
                     </div>
-                    <div className="inline-actions">
-                      <button className="text-button" onClick={() => setEditor({ kind: 'session', session })}>
-                        Editar
+                    <details className="quiet-actions">
+                      <summary>Mais</summary>
+                      <button className="text-button" type="button" onClick={() => setEditor({ kind: 'session', session })}>
+                        Editar treino
                       </button>
                       <button
                         className="text-button danger"
+                        type="button"
                         onClick={() => setPendingDeletion({ kind: 'session', session })}
                       >
-                        Excluir
+                        Excluir treino
                       </button>
-                    </div>
+                    </details>
                   </header>
                   <div className="exercise-table-wrap">
                     <table>
@@ -418,7 +420,8 @@ export function TrainingPage() {
                       <article className="exercise-card" key={exercise.id}>
                         <div className="exercise-card-header">
                           <strong>{exercise.name}</strong>
-                          <div className="inline-actions">
+                          <details className="quiet-actions">
+                            <summary>Mais</summary>
                             <button
                               className="text-button"
                               type="button"
@@ -426,7 +429,7 @@ export function TrainingPage() {
                                 setEditor({ kind: 'exercise', sessionId: session.id, exercise })
                               }
                             >
-                              Editar
+                              Editar exercício
                             </button>
                             <button
                               className="text-button danger"
@@ -435,47 +438,19 @@ export function TrainingPage() {
                                 setPendingDeletion({ kind: 'exercise', sessionId: session.id, exercise })
                               }
                             >
-                              Excluir
+                              Excluir exercício
                             </button>
-                          </div>
+                          </details>
                         </div>
-                        <dl className="exercise-metadata">
-                          <div>
-                            <dt>Séries</dt>
-                            <dd>{exercise.sets ?? '—'}</dd>
-                          </div>
-                          <div>
-                            <dt>Reps prescritas</dt>
-                            <dd>{exercise.prescription?.match(/\d+\s*[–-]\s*\d+/)?.[0] || exercise.repetitions || '—'}</dd>
-                          </div>
-                          <div>
-                            <dt>Carga prescrita</dt>
-                            <dd>
-                              {exercise.prescribedLoadKg != null
-                                ? `${exercise.prescribedLoadKg} kg`
-                                : exercise.executedSets?.some((set) => set.loadKg != null)
-                                  ? '—'
-                                  : exercise.load || '—'}
-                            </dd>
-                          </div>
-                          <div className="set-logger-slot">
-                            <dt className="visually-hidden">Execução</dt>
-                            <dd>
-                              <SetLogger
-                                planning={planning}
-                                week={week}
-                                exercise={exercise}
-                                onSave={(current, sets, completed) =>
-                                  saveLoggedSets(session.id, current, sets, completed)
-                                }
-                              />
-                            </dd>
-                          </div>
-                          <div>
-                            <dt>Observações</dt>
-                            <dd>{exercise.notes || '—'}</dd>
-                          </div>
-                        </dl>
+                        <SetLogger
+                          planning={planning}
+                          week={week}
+                          exercise={exercise}
+                          onSave={(current, sets, completed) =>
+                            saveLoggedSets(session.id, current, sets, completed)
+                          }
+                        />
+                        {exercise.notes?.trim() ? <p className="exercise-notes">{exercise.notes}</p> : null}
                       </article>
                     ))}
                   </div>
