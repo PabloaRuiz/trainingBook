@@ -140,7 +140,7 @@ Estes percentuais descrevem apenas os cenários preparados, não todos os XLSX q
 
 **Concluído nesta etapa:** marca vetorial e favicon novos, tema visual aplicado, acesso ao modelo pela tela Treinos, aviso explícito antes da substituição, instruções de correção para avisos comuns da planilha e capturas das seis telas principais. A prévia foi conferida em 1440 px e 390 px; o menu inferior que cobria o modal e as ações foi corrigido, assim como a pluralização das contagens.
 
-**Validação concluída:** o layout da prévia não ultrapassa a largura de 390 px, o modal fica acima da navegação inferior e pode ser rolado até as ações. A captura desktop da prévia compatível está em `docs/screenshots/previa-importacao.png` e aparece no README junto às cinco imagens fornecidas.
+**Validação concluída:** o layout da prévia não ultrapassa a largura de 390 px, o modal fica acima da navegação inferior e pode ser rolado até as ações. A prévia de importação continua no fluxo de Treinos. As capturas atuais do aplicativo estão em `docs/screenshots/` e aparecem no README.
 
 **Como ficará:** uma pessoa poderá começar pela planilha, entender os campos, corrigir erros e chegar ao primeiro gráfico sem depender de instruções externas. O README também mostrará uma visão rápida das telas principais do aplicativo.
 
