@@ -1,33 +1,33 @@
 :root,
-[data-theme='light'] {
-  color-scheme: light;
-  --bg: #f3eee6;
-  --bg-soft: #e7e0d4;
-  --surface: #faf6f0;
-  --surface-2: #efe8dc;
-  --field: #fbf8f3;
-  --line: rgba(44, 40, 36, 0.12);
-  --line-strong: rgba(44, 40, 36, 0.22);
-  --ink: #2c2824;
-  --muted: #5c554e;
-  --faint: #655e56;
-  --accent: #5e554c;
-  --accent-soft: rgba(94, 85, 76, 0.12);
-  --primary: #3c3833;
-  --primary-ink: #f7f3ec;
-  --danger: #8f3d38;
-  --danger-ink: #6e2422;
-  --danger-bg: #f6e6e3;
-  --ok: #3c3833;
-  --ok-ink: #2c2824;
-  --ok-bg: #e6e1d8;
-  --note: #c4b49a;
-  --note-ink: #5c4e3a;
-  --note-bg: #f3ead8;
-  --chart: #5e554c;
-  --shadow: 0 10px 24px rgba(60, 48, 36, 0.08);
-  --bar-bg: rgba(243, 238, 230, 0.94);
-  --backdrop: rgba(44, 40, 36, 0.42);
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #121212;
+  --bg-soft: #1b1b1e;
+  --surface: #1b1b1e;
+  --surface-2: #222226;
+  --field: #222226;
+  --line: #2e2e33;
+  --line-strong: #3a3a40;
+  --ink: #f2f2f2;
+  --muted: #9a9a9f;
+  --faint: #9a9a9f;
+  --accent: #f2e205;
+  --accent-soft: rgba(242, 226, 5, 0.14);
+  --primary: #f2e205;
+  --primary-ink: #121212;
+  --danger: #e08a84;
+  --danger-ink: #f0b4af;
+  --danger-bg: #3a2222;
+  --ok: #f2e205;
+  --ok-ink: #f2f2f2;
+  --ok-bg: #2a2a22;
+  --note: #8a7a3a;
+  --note-ink: #f2e205;
+  --note-bg: #2a2618;
+  --chart: #f2e205;
+  --shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+  --bar-bg: rgba(18, 18, 18, 0.94);
+  --backdrop: rgba(0, 0, 0, 0.62);
   --radius: 20px;
   --app-bar: 52px;
   --tabbar: 64px;
@@ -36,6 +36,37 @@
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --font: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+[data-theme='gray'] {
+  color-scheme: light;
+  --bg: #e5e7eb;
+  --bg-soft: #dfe2e8;
+  --surface: #f3f4f6;
+  --surface-2: #efeff2;
+  --field: #f7f7f8;
+  --line: #d1d5db;
+  --line-strong: #c4c9d1;
+  --ink: #18181b;
+  --muted: #52525b;
+  --faint: #52525b;
+  --accent: #ea580c;
+  --accent-soft: rgba(234, 88, 12, 0.12);
+  --primary: #ea580c;
+  --primary-ink: #fff7ed;
+  --danger: #b42318;
+  --danger-ink: #912018;
+  --danger-bg: #f8e4e2;
+  --ok: #ea580c;
+  --ok-ink: #18181b;
+  --ok-bg: #f3e4d8;
+  --note: #d6a15c;
+  --note-ink: #9a3412;
+  --note-bg: #f8eadc;
+  --chart: #ea580c;
+  --shadow: 0 10px 24px rgba(24, 24, 27, 0.08);
+  --bar-bg: rgba(229, 231, 235, 0.94);
+  --backdrop: rgba(24, 24, 27, 0.42);
 }
 
 * {
@@ -134,6 +165,7 @@ p {
 
 .app-bar-title {
   margin: 0;
+  color: var(--accent);
   font-size: 22px;
   font-weight: 750;
   letter-spacing: -0.04em;
@@ -214,7 +246,7 @@ p {
 }
 
 .tab-link.active {
-  color: var(--ink);
+  color: var(--accent);
 }
 
 .tab-link.active .tab-icon {
@@ -296,9 +328,9 @@ p {
 }
 
 .button.secondary {
-  border-color: var(--line-strong);
+  border-color: var(--accent);
   color: var(--ink);
-  background: var(--surface);
+  background: transparent;
 }
 
 .button.subtle {
@@ -706,6 +738,7 @@ form {
 
 .day-session h2 {
   margin: 2px 0 4px;
+  color: var(--accent);
   font-size: 24px;
 }
 
@@ -912,6 +945,7 @@ form {
 .metrics-stat-card strong {
   display: block;
   margin: 8px 0 4px;
+  color: var(--accent);
   letter-spacing: -0.04em;
 }
 

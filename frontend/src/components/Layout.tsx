@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { Capacitor } from '@capacitor/core'
+import { applyTheme, readTheme, saveTheme, type ThemeName } from '../theme'
 
 const links = [
   { to: '/', label: 'Planos', icon: DashboardIcon },
@@ -162,19 +163,69 @@ function InstallHint() {
   )
 }
 
+function SunIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path
+        d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="2"
+      />
+    </svg>
+  )
+}
+
+function MoonIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M15.5 4.5A7.5 7.5 0 1 0 19.5 15 6 6 0 0 1 15.5 4.5Z"
+        fill="none"
+        stroke="currentColor"
+        strokeLinejoin="round"
+        strokeWidth="2"
+      />
+    </svg>
+  )
+}
+
 export function Layout() {
   const location = useLocation()
   const [appBarActions, setAppBarActions] = useState<ReactNode>(null)
+  const [theme, setTheme] = useState<ThemeName>(() => readTheme())
   const showInstallHint = !Capacitor.isNativePlatform() && !location.pathname.startsWith('/treinos')
   const title = titles[location.pathname] || 'TrainingBook'
   const context = useMemo(() => ({ setAppBarActions }), [])
+
+  useEffect(() => {
+    applyTheme(theme)
+  }, [theme])
+
+  function toggleTheme() {
+    const next = theme === 'dark' ? 'gray' : 'dark'
+    saveTheme(next)
+    setTheme(next)
+  }
 
   return (
     <LayoutContext.Provider value={context}>
       <div className="app-shell">
         <header className="app-bar">
           <h1 className="app-bar-title">{title}</h1>
-          <div className="app-bar-actions">{appBarActions}</div>
+          <div className="app-bar-actions">
+            <button
+              className="icon-action"
+              type="button"
+              aria-label={theme === 'dark' ? 'Usar tema cinza' : 'Usar tema escuro'}
+              onClick={toggleTheme}
+            >
+              {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+            </button>
+            {appBarActions}
+          </div>
         </header>
 
         <main className="content">
