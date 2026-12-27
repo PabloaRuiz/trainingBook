@@ -3,6 +3,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ExerciseForm, ManualSessionForm, SessionForm } from '../components/Forms'
 import { useAppBarActions } from '../components/Layout'
 import { Modal } from '../components/Modal'
+import { SelectSheet } from '../components/SelectSheet'
 import { prescribedSetCount, recordedSetCount, SetLogger } from '../components/SetLogger'
 import { saveTemplateSpreadsheet } from '../local/templateFile'
 import { planningApi } from '../services/api'
@@ -313,30 +314,20 @@ export function TrainingPage() {
     <div className="training-screen">
       {planning && week && (
         <div className="workout-context">
-          <label>
-            <span className="visually-hidden">Planejamento</span>
-            <select
-              aria-label="Planejamento"
-              value={planning.id}
-              onChange={(event) => changePlanning(event.target.value)}
-            >
-              {plannings.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.title}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span className="visually-hidden">Semana</span>
-            <select aria-label="Semana" value={week.id} onChange={(event) => changeWeek(event.target.value)}>
-              {planning.weeks.map((item) => (
-                <option key={item.id} value={item.id}>
-                  Semana {item.weekNumber}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectSheet
+            label="Planejamento"
+            hideLabel
+            value={planning.id}
+            options={plannings.map((item) => ({ value: item.id, label: item.title }))}
+            onChange={(planningId) => void changePlanning(planningId)}
+          />
+          <SelectSheet
+            label="Semana"
+            hideLabel
+            value={week.id}
+            options={planning.weeks.map((item) => ({ value: item.id, label: `Semana ${item.weekNumber}` }))}
+            onChange={changeWeek}
+          />
         </div>
       )}
 
@@ -533,17 +524,13 @@ export function TrainingPage() {
                 <span className="eyebrow">Semana {week.weekNumber}</span>
                 <h2>Fase do ciclo</h2>
               </div>
-              <select
-                aria-label="Fase da semana"
+              <SelectSheet
+                label="Fase da semana"
+                hideLabel
                 value={phase}
-                onChange={(event) => setPhase(event.target.value as PlanningPhase)}
-              >
-                {Object.entries(phaseLabels).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+                options={Object.entries(phaseLabels).map(([value, label]) => ({ value, label }))}
+                onChange={(value) => setPhase(value as PlanningPhase)}
+              />
               <button
                 className="button secondary"
                 disabled={phase === week.phase}

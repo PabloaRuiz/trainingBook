@@ -123,10 +123,12 @@ describe('MetricsPage', () => {
     expect(screen.getByText('RPE 8')).toBeInTheDocument()
     expect(screen.getByText('480 (parcial)')).toBeInTheDocument()
     expect(screen.getByText('66,7%')).toBeInTheDocument()
-    await user.selectOptions(screen.getByLabelText('Semana final'), '1')
+    await user.click(screen.getByRole('button', { name: 'Semana final' }))
+    await user.click(screen.getByRole('option', { name: 'S1' }))
     expect(screen.getByText('1 ponto(s) no período')).toBeInTheDocument()
 
-    await user.selectOptions(screen.getByLabelText('Selecionar exercício'), 'Supino')
+    await user.click(screen.getByRole('button', { name: 'Selecionar exercício' }))
+    await user.click(screen.getByRole('option', { name: 'Supino' }))
 
     expect(await screen.findByRole('img', { name: /Supino/i })).toBeInTheDocument()
     expect(screen.getByText('Treino C')).toBeInTheDocument()

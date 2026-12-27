@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { SelectSheet } from '../components/SelectSheet'
 import { planningApi } from '../services/api'
 import { planningSelection } from '../services/selection'
 import type { LoadProgression, LoadProgressionExercise, Planning, TrainingMetrics } from '../types'
@@ -119,53 +120,41 @@ export function MetricsPage() {
   return (
     <div className="metrics-screen">
       <div className="metrics-filters">
-        <label>
-          Planejamento
-          <select
-            aria-label="Selecionar planejamento"
-            value={planning?.id || ''}
-            onChange={(event) => void changePlanning(event.target.value)}
-          >
-            {plannings.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.title}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectSheet
+          label="Selecionar planejamento"
+          caption="Planejamento"
+          value={planning?.id || ''}
+          options={plannings.map((item) => ({ value: item.id, label: item.title }))}
+          onChange={(planningId) => void changePlanning(planningId)}
+        />
         <div className="metrics-filter-row">
-          <label>
-            De
-            <select aria-label="Semana inicial" value={weekFrom} onChange={(event) => setWeekFrom(Number(event.target.value))}>
-              {(planning?.weeks || []).map((week) => <option key={week.weekNumber} value={week.weekNumber}>S{week.weekNumber}</option>)}
-            </select>
-          </label>
-          <label>
-            Até
-            <select aria-label="Semana final" value={Number.isFinite(weekTo) ? weekTo : planning?.numberOfWeeks || 1} onChange={(event) => setWeekTo(Number(event.target.value))}>
-              {(planning?.weeks || []).map((week) => <option key={week.weekNumber} value={week.weekNumber}>S{week.weekNumber}</option>)}
-            </select>
-          </label>
+          <SelectSheet
+            label="Semana inicial"
+            caption="De"
+            value={String(weekFrom)}
+            options={(planning?.weeks || []).map((week) => ({ value: String(week.weekNumber), label: `S${week.weekNumber}` }))}
+            onChange={(value) => setWeekFrom(Number(value))}
+          />
+          <SelectSheet
+            label="Semana final"
+            caption="Até"
+            value={String(Number.isFinite(weekTo) ? weekTo : planning?.numberOfWeeks || 1)}
+            options={(planning?.weeks || []).map((week) => ({ value: String(week.weekNumber), label: `S${week.weekNumber}` }))}
+            onChange={(value) => setWeekTo(Number(value))}
+          />
         </div>
-        <label>
-          Exercício
-          <select
-            aria-label="Selecionar exercício"
-            value={selectedExercise}
-            onChange={(event) => setSelectedExercise(event.target.value)}
-            disabled={exerciseOptions.length === 0}
-          >
-            {exerciseOptions.length > 0 ? (
-              exerciseOptions.map((exercise) => (
-                <option key={exercise.exerciseName} value={exercise.exerciseName}>
-                  {exercise.exerciseName}
-                </option>
-              ))
-            ) : (
-              <option value="">Sem dados</option>
-            )}
-          </select>
-        </label>
+        <SelectSheet
+          label="Selecionar exercício"
+          caption="Exercício"
+          value={selectedExercise}
+          options={
+            exerciseOptions.length > 0
+              ? exerciseOptions.map((exercise) => ({ value: exercise.exerciseName, label: exercise.exerciseName }))
+              : [{ value: '', label: 'Sem dados' }]
+          }
+          disabled={exerciseOptions.length === 0}
+          onChange={setSelectedExercise}
+        />
       </div>
 
       {error && <div className="alert error">{error}</div>}

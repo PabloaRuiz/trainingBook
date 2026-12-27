@@ -105,7 +105,7 @@ describe('TrainingPage', () => {
     expect(screen.queryByRole('tab', { name: 'Terça-feira' })).not.toBeInTheDocument()
 
     await user.click(await screen.findByRole('button', { name: 'Planilha e fase' }))
-    expect(screen.getByDisplayValue('Base')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Fase da semana' })).toHaveTextContent('Base')
   })
 
   it('mostra só os dias com treino e troca a sessão ao escolher o dia', async () => {

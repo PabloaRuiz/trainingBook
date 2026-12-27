@@ -14,6 +14,7 @@ export function PlanningsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [editor, setEditor] = useState<Planning | 'new' | null>(null)
+  const [menuPlanning, setMenuPlanning] = useState<Planning | null>(null)
   const [planningPendingDeletion, setPlanningPendingDeletion] = useState<Planning | null>(null)
   const navigate = useNavigate()
 
@@ -114,7 +115,14 @@ export function PlanningsPage() {
           {filtered.map((planning) => (
             <article className="planning-card" key={planning.id}>
               <button className="planning-open" type="button" onClick={() => openPlanning(planning.id)}>
-                <h2>{planning.title}</h2>
+                <div className="planning-open-top">
+                  <h2>{planning.title}</h2>
+                  <span className="planning-chevron" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                      <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2" />
+                    </svg>
+                  </span>
+                </div>
                 {planning.description ? <p>{planning.description}</p> : null}
                 <div className="planning-progress" aria-label={`Progresso de ${planning.title}`}>
                   <div className="progress-label">
@@ -132,20 +140,18 @@ export function PlanningsPage() {
                 </div>
                 <span className="planning-weeks">{planning.weeks?.length || 0} semanas</span>
               </button>
-              <div className="planning-card-actions">
-                <button className="text-button" onClick={() => openPlanning(planning.id)}>
-                  Abrir treinos
-                </button>
-                <button className="text-button" onClick={() => setEditor(planning)}>
-                  Editar
-                </button>
-                <button
-                  className="text-button danger"
-                  onClick={() => setPlanningPendingDeletion(planning)}
-                >
-                  Excluir
-                </button>
-              </div>
+              <button
+                className="icon-action planning-more"
+                type="button"
+                aria-label={`Mais ações de ${planning.title}`}
+                onClick={() => setMenuPlanning(planning)}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="6" r="1.6" fill="currentColor" />
+                  <circle cx="12" cy="12" r="1.6" fill="currentColor" />
+                  <circle cx="12" cy="18" r="1.6" fill="currentColor" />
+                </svg>
+              </button>
             </article>
           ))}
         </section>
@@ -156,6 +162,32 @@ export function PlanningsPage() {
         </button>
       )}
 
+      {menuPlanning && (
+        <Modal title={menuPlanning.title} onClose={() => setMenuPlanning(null)}>
+          <div className="action-sheet">
+            <button
+              className="button secondary"
+              type="button"
+              onClick={() => {
+                setEditor(menuPlanning)
+                setMenuPlanning(null)
+              }}
+            >
+              Editar
+            </button>
+            <button
+              className="button danger"
+              type="button"
+              onClick={() => {
+                setPlanningPendingDeletion(menuPlanning)
+                setMenuPlanning(null)
+              }}
+            >
+              Excluir
+            </button>
+          </div>
+        </Modal>
+      )}
       {editor && (
         <Modal title={editor === 'new' ? 'Novo planejamento' : 'Editar planejamento'} onClose={() => setEditor(null)}>
           <PlanningForm

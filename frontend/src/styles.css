@@ -446,6 +446,7 @@ form {
 }
 
 .planning-card {
+  position: relative;
   overflow: hidden;
 }
 
@@ -453,16 +454,43 @@ form {
   display: grid;
   gap: 8px;
   width: 100%;
-  padding: 16px 16px 8px;
+  padding: 16px 52px 16px 16px;
   border: 0;
   color: inherit;
   background: transparent;
   text-align: left;
 }
 
+.planning-open-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .planning-card h2 {
   margin: 0;
   font-size: 20px;
+}
+
+.planning-chevron {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  place-items: center;
+  color: var(--faint);
+}
+
+.planning-chevron svg {
+  width: 18px;
+  height: 18px;
+}
+
+.planning-more {
+  position: absolute;
+  top: 8px;
+  right: 6px;
 }
 
 .planning-card p,
@@ -504,19 +532,6 @@ form {
   font-size: 12px;
 }
 
-.planning-card-actions {
-  display: grid;
-  grid-template-columns: 1.2fr 0.8fr 0.8fr;
-  gap: 6px;
-  padding: 8px 12px 12px;
-}
-
-.planning-card-actions .text-button {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--bg);
-}
-
 .add-block {
   width: 100%;
   margin-top: 14px;
@@ -543,6 +558,78 @@ form {
   display: grid;
   gap: 10px;
   margin-bottom: 14px;
+}
+
+.select-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.select-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  color: var(--ink);
+  background: var(--field);
+  font-size: 16px;
+  font-weight: 650;
+  text-align: left;
+}
+
+.select-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.select-chip svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  color: var(--muted);
+}
+
+.select-chip:disabled {
+  opacity: 0.45;
+}
+
+.select-options {
+  display: grid;
+  gap: 8px;
+}
+
+.select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: var(--ink);
+  background: var(--surface);
+  font-size: 16px;
+  font-weight: 650;
+  text-align: left;
+}
+
+.select-option.selected {
+  border-color: var(--primary);
+  background: var(--accent-soft);
+}
+
+.select-option svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
 }
 
 .workout-context {
@@ -700,26 +787,50 @@ form {
 
 .set-logger-rows {
   display: grid;
-  gap: 12px;
-}
-
-.set-log-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
 
-.set-log-index {
-  grid-column: 1 / -1;
-  color: var(--muted);
-  font-size: 13px;
+.set-log-head,
+.set-log-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+
+.set-log-head {
+  color: var(--faint);
+  font-size: 12px;
   font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.set-log-head span:first-child,
+.set-log-badge {
+  text-align: center;
+}
+
+.set-log-badge {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  margin: 0 auto;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--bg-soft);
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
 .set-log-row input {
-  height: 52px;
+  height: 48px;
+  min-height: 44px;
   font-size: 18px;
   font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
 .set-log-row.dropped {

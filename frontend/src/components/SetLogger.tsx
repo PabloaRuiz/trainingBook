@@ -61,33 +61,32 @@ export function SetLogger({ planning, week, exercise, onSave }: Props) {
         <p className="set-logger-previous">Semana passada: {formatKg(previous.summary)}</p>
       )}
       <div className="set-logger-rows">
+        <div className="set-log-head" aria-hidden="true">
+          <span>Série</span>
+          <span>Peso (kg)</span>
+          <span>Reps</span>
+        </div>
         {rows.map((row) => {
           const currentLoad = parseLoad(row.loadKg)
           const previousLoad = previous.bySet.get(row.setNumber) ?? previous.summary
           const dropped = currentLoad != null && previousLoad != null && currentLoad + 0.05 < previousLoad
           return (
             <div className={dropped ? 'set-log-row dropped' : 'set-log-row'} key={row.id}>
-              <span className="set-log-index">Série {row.setNumber}</span>
-              <label>
-                Peso (kg)
-                <input
-                  inputMode="decimal"
-                  aria-label={`Peso do ${exercise.name}, série ${row.setNumber}`}
-                  value={row.loadKg}
-                  placeholder="kg"
-                  onChange={(event) => updateRow(row.setNumber, 'loadKg', event.target.value)}
-                />
-              </label>
-              <label>
-                Reps
-                <input
-                  inputMode="numeric"
-                  aria-label={`Repetições do ${exercise.name}, série ${row.setNumber}`}
-                  value={row.repetitions}
-                  placeholder="reps"
-                  onChange={(event) => updateRow(row.setNumber, 'repetitions', event.target.value)}
-                />
-              </label>
+              <span className="set-log-badge">{row.setNumber}</span>
+              <input
+                inputMode="decimal"
+                aria-label={`Peso do ${exercise.name}, série ${row.setNumber}`}
+                value={row.loadKg}
+                placeholder="kg"
+                onChange={(event) => updateRow(row.setNumber, 'loadKg', event.target.value)}
+              />
+              <input
+                inputMode="numeric"
+                aria-label={`Repetições do ${exercise.name}, série ${row.setNumber}`}
+                value={row.repetitions}
+                placeholder="reps"
+                onChange={(event) => updateRow(row.setNumber, 'repetitions', event.target.value)}
+              />
               {dropped && previousLoad != null && (
                 <p className="load-drop">Abaixo da semana passada ({formatKg(previousLoad)}).</p>
               )}
