@@ -166,6 +166,9 @@ async function handleLocalRequest(path: string, method: string, body: BodyInit |
         repetitions: numberOrNull(set.repetitions),
         rpe: numberOrNull(set.rpe),
         notes: set.notes ?? null,
+        avgHeartRate: numberOrNull(set.avgHeartRate),
+        effortPercent: numberOrNull(set.effortPercent),
+        zone: set.zone ?? null,
       }))
       const loads = exercise.executedSets
         .map((set) => set.loadKg)
@@ -176,6 +179,8 @@ async function handleLocalRequest(path: string, method: string, body: BodyInit |
       }
     }
     if (typeof input.completed === 'boolean') exercise.completed = input.completed
+    if (typeof input.cardio === 'boolean') exercise.cardio = input.cardio
+    if (input.category !== undefined) exercise.category = input.category
     saveDatabase(database)
     return jsonResponse(clone(exercise))
   }
@@ -261,10 +266,11 @@ function exerciseFromInput(input: ExerciseInput): Exercise {
     repetitions: input.repetitions,
     load: input.load,
     notes: input.notes,
-    category: null,
+    category: input.category ?? null,
     prescription: null,
     prescribedLoadKg: null,
     executedSets: [],
+    cardio: Boolean(input.cardio),
   }
 }
 

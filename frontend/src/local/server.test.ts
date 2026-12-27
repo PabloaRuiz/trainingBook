@@ -52,4 +52,54 @@ describe('dados no aparelho', () => {
     expect(reloaded.weeks[1].sessions[0].exercises[0].executedSets[0].loadKg).toBe(80)
     expect(reloaded.weeks[1].sessions[0].exercises[0].load).toBe('80 kg')
   })
+
+  it('guarda FC, esforço e zona do cardio sem apagar séries antigas', async () => {
+    const created = await (await fetch('/v1/plannings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'Cardio', description: '', numberOfWeeks: 1 }),
+    })).json()
+    const weekId = created.weeks[0].id
+    const session = await (await fetch(`/v1/plannings/${created.id}/weeks/${weekId}/sessions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Zona 2', dayOfWeek: 'TUESDAY' }),
+    })).json()
+    const exercise = await (await fetch(`/v1/plannings/${created.id}/weeks/${weekId}/sessions/${session.id}/exercises`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Esteira', sets: 1, repetitions: 1, load: '', notes: '', cardio: true }),
+    })).json()
+
+    await fetch(`/v1/plannings/${created.id}/weeks/${weekId}/sessions/${session.id}/exercises/${exercise.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'Esteira',
+        sets: 1,
+        repetitions: 1,
+        load: '',
+        notes: '',
+        cardio: true,
+        executedSets: [{
+          id: 'draft-c1',
+          setNumber: 1,
+          loadKg: null,
+          repetitions: null,
+          rpe: null,
+          notes: null,
+          avgHeartRate: 142,
+          effortPercent: 70,
+          zone: 'Z2',
+        }],
+      }),
+    })
+
+    const reloaded = await (await fetch(`/v1/plannings/${created.id}`)).json()
+    const saved = reloaded.weeks[0].sessions[0].exercises[0]
+    expect(saved.cardio).toBe(true)
+    expect(saved.executedSets[0].avgHeartRate).toBe(142)
+    expect(saved.executedSets[0].effortPercent).toBe(70)
+    expect(saved.executedSets[0].zone).toBe('Z2')
+  })
 })

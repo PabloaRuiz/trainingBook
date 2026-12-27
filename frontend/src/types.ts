@@ -10,7 +10,10 @@ export interface Exercise {
   prescribedLoadKg: number | null
   executedSets: ExecutedSet[]
   completed?: boolean
+  cardio?: boolean
 }
+
+export type CardioZone = 'Z1' | 'Z2' | 'Z3' | 'Z4' | 'Z5'
 
 export interface ExecutedSet {
   id: string
@@ -19,6 +22,9 @@ export interface ExecutedSet {
   repetitions: number | null
   rpe: number | null
   notes: string | null
+  avgHeartRate?: number | null
+  effortPercent?: number | null
+  zone?: CardioZone | null
 }
 
 export interface Session {
@@ -160,6 +166,8 @@ export type SessionInput = Pick<Session, 'name' | 'dayOfWeek'>
 export type ExerciseInput = Pick<Exercise, 'name' | 'sets' | 'repetitions' | 'load' | 'notes'> & {
   executedSets?: ExecutedSet[]
   completed?: boolean
+  cardio?: boolean
+  category?: string | null
 }
 export type ManualSessionInput = SessionInput & { weekIds: string[]; exercises: ExerciseInput[] }
 export type AuthInput = { email: string; password: string }

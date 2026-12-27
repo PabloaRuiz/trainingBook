@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { SelectSheet } from '../components/SelectSheet'
+import { buildExerciseRecords } from '../local/history'
 import { planningApi } from '../services/api'
 import { planningSelection } from '../services/selection'
 import type { LoadProgression, LoadProgressionExercise, Planning, TrainingMetrics } from '../types'
@@ -62,6 +63,8 @@ export function MetricsPage() {
   const [weekTo, setWeekTo] = useState(Number.POSITIVE_INFINITY)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [view, setView] = useState<'evolution' | 'records'>('evolution')
+  const [recordQuery, setRecordQuery] = useState('')
 
   useEffect(() => {
     planningApi
@@ -117,8 +120,81 @@ export function MetricsPage() {
 
   if (loading) return <div className="empty-state">Carregando métricas...</div>
 
+  const records = buildExerciseRecords(plannings).filter((record) =>
+    record.name.toLowerCase().includes(recordQuery.trim().toLowerCase()),
+  )
+
   return (
     <div className="metrics-screen">
+      <div className="segmented" role="tablist" aria-label="Visão das métricas">
+        <button
+          className={view === 'evolution' ? 'segment selected' : 'segment'}
+          type="button"
+          role="tab"
+          aria-selected={view === 'evolution'}
+          onClick={() => setView('evolution')}
+        >
+          Evolução
+        </button>
+        <button
+          className={view === 'records' ? 'segment selected' : 'segment'}
+          type="button"
+          role="tab"
+          aria-selected={view === 'records'}
+          onClick={() => setView('records')}
+        >
+          Recordes
+        </button>
+      </div>
+
+      {view === 'records' ? (
+        <section className="records-panel">
+          <input
+            className="search"
+            type="search"
+            aria-label="Buscar recordes"
+            placeholder="Buscar exercício"
+            value={recordQuery}
+            onChange={(event) => setRecordQuery(event.target.value)}
+          />
+          {records.length === 0 ? (
+            <div className="empty-state">
+              <h2>Nenhum recorde ainda</h2>
+              <p>Registre carga e repetições em Treinos para ver o maior peso, o 1RM estimado e o volume de cada exercício.</p>
+            </div>
+          ) : (
+            <div className="record-list">
+              {records.map((record) => (
+                <article className="record-card" key={record.name}>
+                  <header className="record-card-header">
+                    <h2>{record.name}</h2>
+                    <span className={`record-trend ${record.trend}`}>{trendLabel(record.trend)}</span>
+                  </header>
+                  <dl className="record-stats">
+                    <div>
+                      <dt>Maior carga</dt>
+                      <dd>
+                        {formatLoad(record.maxLoadKg)} kg
+                        {record.maxLoadReps != null ? ` × ${record.maxLoadReps}` : ''}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>1RM estimado</dt>
+                      <dd>{record.estimatedOneRm == null ? '—' : `${formatLoad(record.estimatedOneRm)} kg`}</dd>
+                    </div>
+                    <div>
+                      <dt>Maior volume</dt>
+                      <dd>{formatLoad(record.bestSessionVolume)} kg</dd>
+                    </div>
+                  </dl>
+                  <p className="record-when">{record.whenLabel}</p>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      ) : (
+      <>
       <div className="metrics-filters">
         <SelectSheet
           label="Selecionar planejamento"
@@ -344,6 +420,15 @@ export function MetricsPage() {
           </section>
         </>
       )}
+      </>
+      )}
     </div>
   )
+}
+
+function trendLabel(trend: 'up' | 'down' | 'stable' | 'new') {
+  if (trend === 'up') return 'Subiu'
+  if (trend === 'down') return 'Desceu'
+  if (trend === 'stable') return 'Estável'
+  return 'Novo'
 }

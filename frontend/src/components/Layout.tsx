@@ -7,14 +7,12 @@ const links = [
   { to: '/', label: 'Planos', icon: DashboardIcon },
   { to: '/treinos', label: 'Treinos', icon: DumbbellIcon },
   { to: '/metricas', label: 'Métricas', icon: ChartIcon },
-  { to: '/tecnicas', label: 'Técnicas', icon: BookIcon },
 ]
 
 const titles: Record<string, string> = {
   '/': 'Planos',
   '/treinos': 'Treinos',
   '/metricas': 'Métricas',
-  '/tecnicas': 'Técnicas',
 }
 
 type LayoutContextValue = {
@@ -69,20 +67,6 @@ function DumbbellIcon() {
         strokeLinecap="round"
         strokeWidth="2.1"
       />
-    </svg>
-  )
-}
-
-function BookIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M6 4.5h11a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H6a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-      />
-      <path d="M8 8.5h7M8 12.5h7" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2" />
     </svg>
   )
 }

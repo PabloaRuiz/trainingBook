@@ -136,10 +136,11 @@ type ExerciseDraft = {
   repetitions: string
   load: string
   notes: string
+  cardio: boolean
 }
 
 function emptyExercise(key: number): ExerciseDraft {
-  return { key, name: '', sets: '3', repetitions: '10', load: '', notes: '' }
+  return { key, name: '', sets: '3', repetitions: '10', load: '', notes: '', cardio: false }
 }
 
 export function ManualSessionForm({
@@ -175,10 +176,11 @@ export function ManualSessionForm({
         name: String(data.get('name')),
         dayOfWeek: String(data.get('dayOfWeek')),
         weekIds: selectedWeekIds,
-        exercises: exercises.map(({ key: _key, sets, repetitions, ...exercise }) => ({
+        exercises: exercises.map(({ key: _key, sets, repetitions, cardio, ...exercise }) => ({
           ...exercise,
           sets: Number(sets),
           repetitions: Number(repetitions),
+          cardio,
         })),
       })
     } finally {
@@ -186,7 +188,7 @@ export function ManualSessionForm({
     }
   }
 
-  function updateExercise(key: number, field: keyof Omit<ExerciseDraft, 'key'>, value: string) {
+  function updateExercise(key: number, field: keyof Omit<ExerciseDraft, 'key'>, value: string | boolean) {
     setExercises((items) => items.map((item) => item.key === key
       ? { ...item, [field]: value }
       : item))
@@ -282,6 +284,14 @@ export function ManualSessionForm({
                 Observações (opcional)
                 <input value={exercise.notes} onChange={(event) => updateExercise(exercise.key, 'notes', event.target.value)} maxLength={1000} placeholder="Ex.: descanso de 90 segundos" />
               </label>
+              <label className="check-row">
+                <input
+                  type="checkbox"
+                  checked={exercise.cardio}
+                  onChange={(event) => updateExercise(exercise.key, 'cardio', event.target.checked)}
+                />
+                Exercício de cardio
+              </label>
               {exercises.length > 1 && (
                 <button className="text-button danger remove-exercise-draft" type="button" onClick={() => setExercises((items) => items.filter((item) => item.key !== exercise.key))}>
                   Remover exercício
@@ -325,6 +335,7 @@ export function ExerciseForm({
         repetitions: Number(data.get('repetitions')),
         load: String(data.get('load')),
         notes: String(data.get('notes')),
+        cardio: data.get('cardio') === 'on',
       })
     } finally {
       setSubmitting(false)
@@ -354,6 +365,10 @@ export function ExerciseForm({
       <label>
         Observações
         <textarea name="notes" rows={2} defaultValue={initial?.notes ?? ''} placeholder="Cadência, descanso, ajustes..." />
+      </label>
+      <label className="check-row">
+        <input name="cardio" type="checkbox" defaultChecked={Boolean(initial?.cardio)} />
+        Exercício de cardio
       </label>
       <FormActions submitting={submitting} onCancel={onCancel} />
     </form>

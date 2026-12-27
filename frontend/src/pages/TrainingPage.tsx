@@ -5,6 +5,7 @@ import { useAppBarActions } from '../components/Layout'
 import { Modal } from '../components/Modal'
 import { SelectSheet } from '../components/SelectSheet'
 import { prescribedSetCount, recordedSetCount, SetLogger } from '../components/SetLogger'
+import { findPreviousRecord, formatPreviousSet, isCardioExercise, previousSetFor } from '../local/history'
 import { saveTemplateSpreadsheet } from '../local/templateFile'
 import { planningApi } from '../services/api'
 import { planningSelection } from '../services/selection'
@@ -116,6 +117,7 @@ export function TrainingPage() {
   const loadPlanning = useCallback(async (planningId: string, preferredWeekId?: string) => {
     const current = await planningApi.get(planningId)
     setPlanning(current)
+    setPlannings((items) => items.map((item) => (item.id === current.id ? current : item)))
     const selectedWeek =
       current.weeks.find((item) => item.id === preferredWeekId) || current.weeks[0] || null
     setWeek(selectedWeek)
@@ -220,6 +222,8 @@ export function TrainingPage() {
         repetitions: exercise.repetitions,
         load: exercise.load,
         notes: exercise.notes,
+        cardio: exercise.cardio,
+        category: exercise.category,
         executedSets: sets,
         completed,
       })
@@ -418,12 +422,23 @@ export function TrainingPage() {
                               >
                                 <strong>{exercise.name}</strong>
                                 <span className="exercise-prescription">
-                                  {prescriptionLabel(exercise)}
-                                  {loadLabel(exercise) ? ` · ${loadLabel(exercise)}` : ''}
+                                  {isCardioExercise(exercise)
+                                    ? 'Cardio'
+                                    : `${prescriptionLabel(exercise)}${loadLabel(exercise) ? ` · ${loadLabel(exercise)}` : ''}`}
                                 </span>
                                 <span className="exercise-status">
-                                  {exercise.completed ? 'Feito' : `${recorded}/${total} séries`}
+                                  {exercise.completed
+                                    ? 'Feito'
+                                    : `${recorded}/${total} ${isCardioExercise(exercise) ? (total === 1 ? 'bloco' : 'blocos') : 'séries'}`}
                                 </span>
+                                {(() => {
+                                  const previous = findPreviousRecord(plannings, planning.id, week.weekNumber, exercise.name)
+                                  const label = formatPreviousSet(
+                                    previousSetFor(previous, 1),
+                                    isCardioExercise(exercise),
+                                  )
+                                  return !open && label ? <span className="exercise-previous">{label}</span> : null
+                                })()}
                               </button>
                               <button
                                 className="icon-action"
@@ -440,6 +455,7 @@ export function TrainingPage() {
                               <div className="exercise-card-body">
                                 <SetLogger
                                   planning={planning}
+                                  plannings={plannings}
                                   week={week}
                                   exercise={exercise}
                                   onSave={(current, sets, completed) =>
