@@ -97,20 +97,13 @@ export function TechniquesPage() {
   }, [selected, selectedTechnique])
 
   return (
-    <div>
-      <header className="page-header">
-        <div>
-          <span className="eyebrow">Referência</span>
-          <h1>Técnicas de treino</h1>
-          <p>Quando cada método ajuda, e quando é melhor deixar para outra hora.</p>
-        </div>
-      </header>
+    <div className="techniques-screen">
       <div className="toolbar">
         <input
           className="search"
           type="search"
           aria-label="Buscar técnicas"
-          placeholder="Buscar técnica..."
+          placeholder="Buscar técnica"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />

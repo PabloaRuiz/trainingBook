@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { useAppBarActions } from '../components/Layout'
 import { Modal } from '../components/Modal'
 import { PlanningForm } from '../components/Forms'
 import { planningApi } from '../services/api'
@@ -33,6 +34,18 @@ export function PlanningsPage() {
         (planning.description || '').toLowerCase().includes(normalized),
     )
   }, [plannings, query])
+
+  const appBarActions = useMemo(
+    () => (
+      <button className="icon-action" type="button" aria-label="Novo planejamento" onClick={() => setEditor('new')}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2.2" />
+        </svg>
+      </button>
+    ),
+    [],
+  )
+  useAppBarActions(appBarActions)
 
   function openPlanning(planningId: string) {
     planningSelection.set(planningId)
@@ -73,11 +86,7 @@ export function PlanningsPage() {
   }
 
   return (
-    <div>
-      <header className="page-header">
-        <h1>Planejamentos</h1>
-      </header>
-
+    <div className="plans-screen">
       {error && <div className="alert error">{error}</div>}
 
       <div className="toolbar">
@@ -85,7 +94,7 @@ export function PlanningsPage() {
           className="search"
           type="search"
           aria-label="Buscar planejamentos"
-          placeholder="Buscar por título ou descrição..."
+          placeholder="Buscar planejamento"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
@@ -96,53 +105,53 @@ export function PlanningsPage() {
       ) : filtered.length === 0 ? (
         <div className="empty-state">
           <h2>Nenhum planejamento encontrado</h2>
-          <button className="button secondary" type="button" onClick={() => setEditor('new')}>
+          <button className="button primary" type="button" onClick={() => setEditor('new')}>
             Novo planejamento
           </button>
         </div>
       ) : (
-        <section className="planning-grid" aria-label="Lista de planejamentos">
+        <section className="planning-list" aria-label="Lista de planejamentos">
           {filtered.map((planning) => (
             <article className="planning-card" key={planning.id}>
-              <h2>{planning.title}</h2>
-              {planning.description ? <p>{planning.description}</p> : null}
-              <div className="planning-progress" aria-label={`Progresso de ${planning.title}`}>
-                <div className="progress-label">
-                  <strong>{planning.progressPercentage}% concluído</strong>
-                  <span>
-                    {planning.completedSessions}/{planning.totalSessions} sessões
-                  </span>
+              <button className="planning-open" type="button" onClick={() => openPlanning(planning.id)}>
+                <h2>{planning.title}</h2>
+                {planning.description ? <p>{planning.description}</p> : null}
+                <div className="planning-progress" aria-label={`Progresso de ${planning.title}`}>
+                  <div className="progress-label">
+                    <strong>{planning.progressPercentage}% concluído</strong>
+                    <span>
+                      {planning.completedSessions}/{planning.totalSessions} sessões
+                    </span>
+                  </div>
+                  <div className="progress-bar" aria-hidden="true">
+                    <div
+                      className="progress-bar-fill"
+                      style={{ width: `${planning.progressPercentage}%` }}
+                    />
+                  </div>
                 </div>
-                <div className="progress-bar" aria-hidden="true">
-                  <div
-                    className="progress-bar-fill"
-                    style={{ width: `${planning.progressPercentage}%` }}
-                  />
-                </div>
-              </div>
-              <div className="card-meta">
-                <span>{planning.weeks?.length || 0} semanas configuradas</span>
-                <div className="inline-actions">
-                  <button className="text-button" onClick={() => openPlanning(planning.id)}>
-                    Abrir treinos →
-                  </button>
-                  <button className="text-button" onClick={() => setEditor(planning)}>
-                    Editar
-                  </button>
-                  <button
-                    className="text-button danger"
-                    onClick={() => setPlanningPendingDeletion(planning)}
-                  >
-                    Excluir
-                  </button>
-                </div>
+                <span className="planning-weeks">{planning.weeks?.length || 0} semanas</span>
+              </button>
+              <div className="planning-card-actions">
+                <button className="text-button" onClick={() => openPlanning(planning.id)}>
+                  Abrir treinos
+                </button>
+                <button className="text-button" onClick={() => setEditor(planning)}>
+                  Editar
+                </button>
+                <button
+                  className="text-button danger"
+                  onClick={() => setPlanningPendingDeletion(planning)}
+                >
+                  Excluir
+                </button>
               </div>
             </article>
           ))}
         </section>
       )}
       {!loading && filtered.length > 0 && (
-        <button className="text-button add-quiet" type="button" onClick={() => setEditor('new')}>
+        <button className="button secondary add-block" type="button" onClick={() => setEditor('new')}>
           Novo planejamento
         </button>
       )}

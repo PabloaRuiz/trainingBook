@@ -116,6 +116,14 @@ export function SetLogger({ planning, week, exercise, onSave }: Props) {
   )
 }
 
+export function recordedSetCount(exercise: Exercise) {
+  return exercise.executedSets?.filter((set) => set.loadKg !== null && set.repetitions !== null).length ?? 0
+}
+
+export function prescribedSetCount(exercise: Exercise) {
+  return Math.max(exercise.sets ?? 0, exercise.executedSets?.length ?? 0, 1)
+}
+
 function draftRows(exercise: Exercise): DraftSet[] {
   const existing = exercise.executedSets ?? []
   const count = Math.max(exercise.sets ?? 0, existing.length, 1)

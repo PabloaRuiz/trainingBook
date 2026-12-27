@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ExerciseForm, ManualSessionForm, SessionForm } from '../components/Forms'
+import { useAppBarActions } from '../components/Layout'
 import { Modal } from '../components/Modal'
-import { SetLogger } from '../components/SetLogger'
+import { prescribedSetCount, recordedSetCount, SetLogger } from '../components/SetLogger'
 import { saveTemplateSpreadsheet } from '../local/templateFile'
 import { planningApi } from '../services/api'
 import { planningSelection } from '../services/selection'
@@ -19,9 +20,7 @@ import type {
   Week,
 } from '../types'
 
-function recordedSets(exercise: Exercise) {
-  return exercise.executedSets?.filter((set) => set.loadKg !== null && set.repetitions !== null) ?? []
-}
+const dayOrder = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'] as const
 
 const dayLabels: Record<string, string> = {
   MONDAY: 'Segunda-feira',
@@ -33,6 +32,18 @@ const dayLabels: Record<string, string> = {
   SUNDAY: 'Domingo',
 }
 
+const dayShort: Record<string, string> = {
+  MONDAY: 'SEG',
+  TUESDAY: 'TER',
+  WEDNESDAY: 'QUA',
+  THURSDAY: 'QUI',
+  FRIDAY: 'SEX',
+  SATURDAY: 'SÁB',
+  SUNDAY: 'DOM',
+}
+
+const jsDayToKey = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY']
+
 const phaseLabels: Record<PlanningPhase, string> = {
   ADAPTATION: 'Adaptação',
   BASE: 'Base',
@@ -43,6 +54,9 @@ type Editor =
   | { kind: 'create-session' }
   | { kind: 'session'; session: Session }
   | { kind: 'exercise'; sessionId: string; exercise?: Exercise }
+  | { kind: 'session-menu'; session: Session }
+  | { kind: 'exercise-menu'; sessionId: string; exercise: Exercise }
+  | { kind: 'setup' }
   | null
 
 type PendingDeletion =
@@ -56,11 +70,41 @@ type ImportState = {
   submitting: boolean
 } | null
 
+function prescriptionLabel(exercise: Exercise) {
+  const reps =
+    exercise.prescription?.match(/\d+\s*[–-]\s*\d+/)?.[0] ||
+    (exercise.repetitions != null ? String(exercise.repetitions) : '')
+  if (exercise.sets && reps) return `${exercise.sets} × ${reps}`
+  if (exercise.sets) return `${exercise.sets} séries`
+  if (reps) return `${reps} reps`
+  return 'Prescrição livre'
+}
+
+function loadLabel(exercise: Exercise) {
+  if (exercise.prescribedLoadKg != null) return `${exercise.prescribedLoadKg} kg`
+  return exercise.load || ''
+}
+
+function exerciseDone(exercise: Exercise) {
+  return Boolean(exercise.completed) || recordedSetCount(exercise) >= prescribedSetCount(exercise)
+}
+
+function pickDefaultDay(sessions: Session[]) {
+  const days = dayOrder.filter((day) => sessions.some((session) => session.dayOfWeek === day))
+  if (days.length === 0) return null
+  const today = jsDayToKey[new Date().getDay()]
+  if (days.includes(today as (typeof dayOrder)[number])) return today
+  const pending = days.find((day) => sessions.some((session) => session.dayOfWeek === day && !session.completed))
+  return pending || days[0]
+}
+
 export function TrainingPage() {
   const [plannings, setPlannings] = useState<Planning[]>([])
   const [planning, setPlanning] = useState<Planning | null>(null)
   const [week, setWeek] = useState<Week | null>(null)
   const [phase, setPhase] = useState<PlanningPhase>('ADAPTATION')
+  const [selectedDay, setSelectedDay] = useState<string | null>(null)
+  const [expandedExerciseId, setExpandedExerciseId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [editor, setEditor] = useState<Editor>(null)
@@ -75,6 +119,11 @@ export function TrainingPage() {
       current.weeks.find((item) => item.id === preferredWeekId) || current.weeks[0] || null
     setWeek(selectedWeek)
     setPhase(selectedWeek?.phase || 'ADAPTATION')
+    setSelectedDay((current) => {
+      const days = dayOrder.filter((day) => selectedWeek?.sessions.some((session) => session.dayOfWeek === day))
+      if (current && days.includes(current as (typeof dayOrder)[number])) return current
+      return pickDefaultDay(selectedWeek?.sessions || [])
+    })
   }, [])
 
   useEffect(() => {
@@ -121,6 +170,12 @@ export function TrainingPage() {
     const selected = planning?.weeks.find((item) => item.id === weekId) || null
     setWeek(selected)
     setPhase(selected?.phase || 'ADAPTATION')
+    setSelectedDay((current) => {
+      const days = dayOrder.filter((day) => selected?.sessions.some((session) => session.dayOfWeek === day))
+      if (current && days.includes(current as (typeof dayOrder)[number])) return current
+      return pickDefaultDay(selected?.sessions || [])
+    })
+    setExpandedExerciseId(null)
   }
 
   async function saveSession(input: SessionInput) {
@@ -156,8 +211,9 @@ export function TrainingPage() {
 
   async function saveLoggedSets(sessionId: string, exercise: Exercise, sets: ExecutedSet[], completed: boolean) {
     if (!planning || !week) return
-    await runMutation(() =>
-      planningApi.updateExercise(planning.id, week.id, sessionId, exercise.id, {
+    setError('')
+    try {
+      await planningApi.updateExercise(planning.id, week.id, sessionId, exercise.id, {
         name: exercise.name,
         sets: exercise.sets,
         repetitions: exercise.repetitions,
@@ -165,8 +221,13 @@ export function TrainingPage() {
         notes: exercise.notes,
         executedSets: sets,
         completed,
-      }),
-    )
+      })
+      await loadPlanning(planning.id, week.id)
+      setExpandedExerciseId(exercise.id)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Não foi possível salvar a alteração.')
+      throw reason
+    }
   }
 
   async function toggleSessionCompletion(session: Session) {
@@ -183,6 +244,7 @@ export function TrainingPage() {
     try {
       const preview = await planningApi.previewSpreadsheetImport(planning.id, file)
       setImportState({ file, preview, submitting: false })
+      setEditor(null)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Não foi possível gerar a prévia da planilha.')
     } finally {
@@ -200,6 +262,7 @@ export function TrainingPage() {
       const selectedWeek = updated.weeks.find((item) => item.id === week.id) || updated.weeks[0] || null
       setWeek(selectedWeek)
       setPhase(selectedWeek?.phase || 'ADAPTATION')
+      setSelectedDay(pickDefaultDay(selectedWeek?.sessions || []))
       setImportState(null)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Não foi possível importar a planilha.')
@@ -207,16 +270,56 @@ export function TrainingPage() {
     }
   }
 
+  const trainingDays = useMemo(() => {
+    if (!week) return []
+    return dayOrder.filter((day) => week.sessions.some((session) => session.dayOfWeek === day))
+  }, [week])
+
+  const visibleSessions = useMemo(() => {
+    if (!week || !selectedDay) return []
+    return week.sessions.filter((session) => session.dayOfWeek === selectedDay)
+  }, [week, selectedDay])
+
+  const appBarActions = useMemo(
+    () => (
+      <>
+        <button
+          className="icon-action"
+          type="button"
+          aria-label="Planilha e fase"
+          disabled={!planning}
+          onClick={() => setEditor({ kind: 'setup' })}
+        >
+          <SheetIcon />
+        </button>
+        <button
+          className="icon-action"
+          type="button"
+          aria-label="Novo treino"
+          disabled={!planning || !week}
+          onClick={() => setEditor({ kind: 'create-session' })}
+        >
+          <PlusIcon />
+        </button>
+      </>
+    ),
+    [planning, week],
+  )
+  useAppBarActions(appBarActions)
+
   if (loading) return <div className="empty-state">Carregando treinos...</div>
 
   return (
-    <div>
-      <header className="page-header training-header">
-        <h1 className="visually-hidden">Treinos</h1>
-        <div className="header-selects workout-context">
+    <div className="training-screen">
+      {planning && week && (
+        <div className="workout-context">
           <label>
-            Planejamento
-            <select value={planning?.id || ''} onChange={(event) => changePlanning(event.target.value)}>
+            <span className="visually-hidden">Planejamento</span>
+            <select
+              aria-label="Planejamento"
+              value={planning.id}
+              onChange={(event) => changePlanning(event.target.value)}
+            >
               {plannings.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.title}
@@ -225,9 +328,9 @@ export function TrainingPage() {
             </select>
           </label>
           <label>
-            Semana
-            <select value={week?.id || ''} onChange={(event) => changeWeek(event.target.value)}>
-              {planning?.weeks.map((item) => (
+            <span className="visually-hidden">Semana</span>
+            <select aria-label="Semana" value={week.id} onChange={(event) => changeWeek(event.target.value)}>
+              {planning.weeks.map((item) => (
                 <option key={item.id} value={item.id}>
                   Semana {item.weekNumber}
                 </option>
@@ -235,24 +338,160 @@ export function TrainingPage() {
             </select>
           </label>
         </div>
-      </header>
+      )}
 
       {error && <div className="alert error">{error}</div>}
 
       {!planning ? (
         <div className="empty-state">
           <h2>Nenhum planejamento disponível</h2>
-          <p>Crie um planejamento na tela Planejamentos para montar seus treinos.</p>
+          <p>Crie um planejamento na tela Planos para montar seus treinos.</p>
         </div>
       ) : !week ? (
         <div className="empty-state">
           <h2>Planejamento sem semanas</h2>
-          <p>O backend ainda não disponibilizou semanas para este planejamento.</p>
+          <p>Este planejamento ainda não tem semanas configuradas.</p>
         </div>
       ) : (
         <>
-          <details className="training-setup">
-            <summary>Planilha e fase da semana</summary>
+          {trainingDays.length === 0 ? (
+            <div className="empty-state compact">
+              <p>Nenhum treino nesta semana.</p>
+              <button className="button primary" type="button" onClick={() => setEditor({ kind: 'create-session' })}>
+                Novo treino
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="day-strip" role="tablist" aria-label="Dias com treino">
+                {trainingDays.map((day) => {
+                  const sessions = week.sessions.filter((session) => session.dayOfWeek === day)
+                  const done = sessions.every((session) => session.completed)
+                  const selected = selectedDay === day
+                  return (
+                    <button
+                      key={day}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      aria-label={`${dayLabels[day]}${done ? ', concluído' : ''}`}
+                      className={`day-chip${selected ? ' selected' : ''}${done ? ' done' : ''}`}
+                      onClick={() => {
+                        setSelectedDay(day)
+                        setExpandedExerciseId(null)
+                      }}
+                    >
+                      <span>{dayShort[day]}</span>
+                      {done ? <i className="day-chip-mark" aria-hidden="true" /> : null}
+                    </button>
+                  )
+                })}
+              </div>
+
+              {visibleSessions.map((session) => {
+                const doneCount = session.exercises.filter(exerciseDone).length
+                return (
+                  <article className="day-session" key={session.id}>
+                    <header className="day-session-header">
+                      <div>
+                        <p className="session-day">{dayLabels[session.dayOfWeek] || session.dayOfWeek}</p>
+                        <h2>{session.name}</h2>
+                        <p className="session-progress">
+                          {doneCount} de {session.exercises.length}{' '}
+                          {session.exercises.length === 1 ? 'exercício' : 'exercícios'}
+                        </p>
+                      </div>
+                      <button
+                        className="icon-action"
+                        type="button"
+                        aria-label={`Mais ações de ${session.name}`}
+                        onClick={() => setEditor({ kind: 'session-menu', session })}
+                      >
+                        <MoreIcon />
+                      </button>
+                    </header>
+
+                    <div className="exercise-cards">
+                      {session.exercises.map((exercise) => {
+                        const open = expandedExerciseId === exercise.id
+                        const recorded = recordedSetCount(exercise)
+                        const total = prescribedSetCount(exercise)
+                        return (
+                          <article className={open ? 'exercise-card open' : 'exercise-card'} key={exercise.id}>
+                            <div className="exercise-card-top">
+                              <button
+                                className="exercise-summary"
+                                type="button"
+                                aria-expanded={open}
+                                onClick={() => setExpandedExerciseId(open ? null : exercise.id)}
+                              >
+                                <strong>{exercise.name}</strong>
+                                <span className="exercise-prescription">
+                                  {prescriptionLabel(exercise)}
+                                  {loadLabel(exercise) ? ` · ${loadLabel(exercise)}` : ''}
+                                </span>
+                                <span className="exercise-status">
+                                  {exercise.completed ? 'Feito' : `${recorded}/${total} séries`}
+                                </span>
+                              </button>
+                              <button
+                                className="icon-action"
+                                type="button"
+                                aria-label={`Mais ações de ${exercise.name}`}
+                                onClick={() =>
+                                  setEditor({ kind: 'exercise-menu', sessionId: session.id, exercise })
+                                }
+                              >
+                                <MoreIcon />
+                              </button>
+                            </div>
+                            {open && (
+                              <div className="exercise-card-body">
+                                <SetLogger
+                                  planning={planning}
+                                  week={week}
+                                  exercise={exercise}
+                                  onSave={(current, sets, completed) =>
+                                    saveLoggedSets(session.id, current, sets, completed)
+                                  }
+                                />
+                                {exercise.notes?.trim() ? <p className="exercise-notes">{exercise.notes}</p> : null}
+                              </div>
+                            )}
+                          </article>
+                        )
+                      })}
+                    </div>
+
+                    {session.exercises.length === 0 && (
+                      <p className="table-empty">Nenhum exercício nesta sessão.</p>
+                    )}
+
+                    <button
+                      className="text-button add-quiet"
+                      type="button"
+                      onClick={() => setEditor({ kind: 'exercise', sessionId: session.id })}
+                    >
+                      Adicionar exercício
+                    </button>
+                    <button
+                      className={session.completed ? 'button success session-done' : 'button primary session-done'}
+                      type="button"
+                      onClick={() => void toggleSessionCompletion(session)}
+                    >
+                      {session.completed ? 'Treino feito' : 'Marcar como concluído'}
+                    </button>
+                  </article>
+                )
+              })}
+            </>
+          )}
+        </>
+      )}
+
+      {editor?.kind === 'setup' && planning && week && (
+        <Modal title="Planilha e fase" onClose={() => setEditor(null)}>
+          <div className="setup-sheet">
             <div className="import-label">
               <span className="control-label">Importação</span>
               <a
@@ -289,187 +528,36 @@ export function TrainingPage() {
               />
               <small className="template-help">A prévia aparece antes de qualquer substituição.</small>
             </div>
-          <section className="phase-panel">
-            <div>
-              <span className="eyebrow">Semana {week.weekNumber}</span>
-              <h2>Fase do ciclo</h2>
-            </div>
-            <select
-              aria-label="Fase da semana"
-              value={phase}
-              onChange={(event) => setPhase(event.target.value as PlanningPhase)}
-            >
-              {Object.entries(phaseLabels).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-            <button
-              className="button secondary"
-              disabled={phase === week.phase}
-              onClick={() => runMutation(() => planningApi.updateWeek(planning.id, week.id, { phase }))}
-            >
-              Salvar fase
-            </button>
-          </section>
-          </details>
-
-          {week.sessions.length === 0 ? (
-            <div className="empty-state compact">
-              <p>Nenhum treino nesta semana.</p>
-              <button className="button secondary" type="button" onClick={() => setEditor({ kind: 'create-session' })}>
-                Novo treino
+            <section className="phase-panel">
+              <div>
+                <span className="eyebrow">Semana {week.weekNumber}</span>
+                <h2>Fase do ciclo</h2>
+              </div>
+              <select
+                aria-label="Fase da semana"
+                value={phase}
+                onChange={(event) => setPhase(event.target.value as PlanningPhase)}
+              >
+                {Object.entries(phaseLabels).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <button
+                className="button secondary"
+                disabled={phase === week.phase}
+                onClick={() => runMutation(() => planningApi.updateWeek(planning.id, week.id, { phase }))}
+              >
+                Salvar fase
               </button>
-            </div>
-          ) : (
-            <div className="session-list">
-              {week.sessions.map((session) => (
-                <article className="session-card" key={session.id}>
-                  <header className="session-title">
-                    <div>
-                      <p className="session-day">{dayLabels[session.dayOfWeek] || session.dayOfWeek}</p>
-                      <h2>{session.name}</h2>
-                    </div>
-                    <details className="quiet-actions">
-                      <summary>Mais</summary>
-                      <button className="text-button" type="button" onClick={() => setEditor({ kind: 'session', session })}>
-                        Editar treino
-                      </button>
-                      <button
-                        className="text-button danger"
-                        type="button"
-                        onClick={() => setPendingDeletion({ kind: 'session', session })}
-                      >
-                        Excluir treino
-                      </button>
-                    </details>
-                  </header>
-                  <div className="exercise-table-wrap">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Exercício</th>
-                          <th>Categoria</th>
-                          <th>Séries</th>
-                          <th>Reps prescritas</th>
-                          <th>Carga prescrita</th>
-                          <th>Execução por série</th>
-                          <th>Observações</th>
-                          <th aria-label="Ações" />
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {session.exercises.map((exercise) => (
-                          <tr key={exercise.id}>
-                            <td>
-                              <strong>{exercise.name}</strong>
-                            </td>
-                            <td>{exercise.category || '—'}</td>
-                            <td>{exercise.sets ?? '—'}</td>
-                            <td>{exercise.prescription?.match(/\d+\s*[–-]\s*\d+/)?.[0] || exercise.repetitions || '—'}</td>
-                            <td>{exercise.prescribedLoadKg ? `${exercise.prescribedLoadKg} kg` : exercise.load || '—'}</td>
-                            <td>{exercise.executedSets?.some((set) => set.loadKg !== null && set.repetitions !== null)
-                              ? exercise.executedSets?.map((set) => set.loadKg !== null && set.repetitions !== null
-                                  ? `S${set.setNumber}: ${set.loadKg} kg × ${set.repetitions}${set.rpe === null ? '' : ` (RPE ${set.rpe})`}`
-                                  : null).filter(Boolean).join(' · ')
-                              : '—'}</td>
-                            <td>{exercise.notes || '—'}</td>
-                            <td>
-                              <div className="inline-actions">
-                                <button
-                                  className="text-button"
-                                  aria-label={`Editar ${exercise.name}`}
-                                  onClick={() =>
-                                    setEditor({ kind: 'exercise', sessionId: session.id, exercise })
-                                  }
-                                >
-                                  Editar
-                                </button>
-                                <button
-                                  className="text-button danger"
-                                  aria-label={`Excluir ${exercise.name}`}
-                                  onClick={() =>
-                                    setPendingDeletion({ kind: 'exercise', sessionId: session.id, exercise })
-                                  }
-                                >
-                                  Excluir
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                    {session.exercises.length === 0 && (
-                      <p className="table-empty">Nenhum exercício nesta sessão.</p>
-                    )}
-                  </div>
-                  <div className="exercise-cards">
-                    {session.exercises.map((exercise) => (
-                      <article className="exercise-card" key={exercise.id}>
-                        <div className="exercise-card-header">
-                          <strong>{exercise.name}</strong>
-                          <details className="quiet-actions">
-                            <summary>Mais</summary>
-                            <button
-                              className="text-button"
-                              type="button"
-                              onClick={() =>
-                                setEditor({ kind: 'exercise', sessionId: session.id, exercise })
-                              }
-                            >
-                              Editar exercício
-                            </button>
-                            <button
-                              className="text-button danger"
-                              type="button"
-                              onClick={() =>
-                                setPendingDeletion({ kind: 'exercise', sessionId: session.id, exercise })
-                              }
-                            >
-                              Excluir exercício
-                            </button>
-                          </details>
-                        </div>
-                        <SetLogger
-                          planning={planning}
-                          week={week}
-                          exercise={exercise}
-                          onSave={(current, sets, completed) =>
-                            saveLoggedSets(session.id, current, sets, completed)
-                          }
-                        />
-                        {exercise.notes?.trim() ? <p className="exercise-notes">{exercise.notes}</p> : null}
-                      </article>
-                    ))}
-                  </div>
-                  <button
-                    className="text-button add-quiet"
-                    type="button"
-                    onClick={() => setEditor({ kind: 'exercise', sessionId: session.id })}
-                  >
-                    Adicionar exercício
-                  </button>
-                  <button
-                    className={session.completed ? 'button success session-done' : 'button primary session-done'}
-                    type="button"
-                    onClick={() => void toggleSessionCompletion(session)}
-                  >
-                    {session.completed ? 'Treino feito' : 'Marcar como concluído'}
-                  </button>
-                </article>
-              ))}
-              <button className="text-button add-quiet" type="button" onClick={() => setEditor({ kind: 'create-session' })}>
-                Novo treino
-              </button>
-            </div>
-          )}
-        </>
+            </section>
+          </div>
+        </Modal>
       )}
 
       {editor?.kind === 'create-session' && planning && week && (
-        <Modal title="Montar treino" onClose={() => setEditor(null)} wide>
+        <Modal title="Novo treino" onClose={() => setEditor(null)} wide>
           <ManualSessionForm
             weeks={planning.weeks}
             initialWeekId={week.id}
@@ -480,13 +568,66 @@ export function TrainingPage() {
         </Modal>
       )}
       {editor?.kind === 'session' && (
-        <Modal title="Editar sessão" onClose={() => setEditor(null)}>
+        <Modal title="Editar treino" onClose={() => setEditor(null)}>
           <SessionForm initial={editor.session} onSubmit={saveSession} onCancel={() => setEditor(null)} />
         </Modal>
       )}
       {editor?.kind === 'exercise' && (
         <Modal title={editor.exercise ? 'Editar exercício' : 'Novo exercício'} onClose={() => setEditor(null)}>
           <ExerciseForm initial={editor.exercise} onSubmit={saveExercise} onCancel={() => setEditor(null)} />
+        </Modal>
+      )}
+      {editor?.kind === 'session-menu' && (
+        <Modal title={editor.session.name} onClose={() => setEditor(null)}>
+          <div className="action-sheet">
+            <button
+              className="button secondary"
+              type="button"
+              onClick={() => setEditor({ kind: 'session', session: editor.session })}
+            >
+              Editar treino
+            </button>
+            <button
+              className="button danger"
+              type="button"
+              onClick={() => {
+                setPendingDeletion({ kind: 'session', session: editor.session })
+                setEditor(null)
+              }}
+            >
+              Excluir treino
+            </button>
+          </div>
+        </Modal>
+      )}
+      {editor?.kind === 'exercise-menu' && (
+        <Modal title={editor.exercise.name} onClose={() => setEditor(null)}>
+          <div className="action-sheet">
+            <button
+              className="button secondary"
+              type="button"
+              onClick={() =>
+                setEditor({ kind: 'exercise', sessionId: editor.sessionId, exercise: editor.exercise })
+              }
+            >
+              Editar exercício
+            </button>
+            <button
+              className="button danger"
+              type="button"
+              aria-label={`Excluir ${editor.exercise.name}`}
+              onClick={() => {
+                setPendingDeletion({
+                  kind: 'exercise',
+                  sessionId: editor.sessionId,
+                  exercise: editor.exercise,
+                })
+                setEditor(null)
+              }}
+            >
+              Excluir exercício
+            </button>
+          </div>
         </Modal>
       )}
       {pendingDeletion?.kind === 'session' && (
@@ -606,5 +747,38 @@ export function TrainingPage() {
         </Modal>
       )}
     </div>
+  )
+}
+
+function PlusIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2.2" />
+    </svg>
+  )
+}
+
+function SheetIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M7 4.5h7.5L19 9v10.5a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 6 19.5v-13A1.5 1.5 0 0 1 7.5 5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+      />
+      <path d="M14.5 4.5V9H19" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M9 13h6M9 16.5h4" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" />
+    </svg>
+  )
+}
+
+function MoreIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="6" r="1.6" fill="currentColor" />
+      <circle cx="12" cy="12" r="1.6" fill="currentColor" />
+      <circle cx="12" cy="18" r="1.6" fill="currentColor" />
+    </svg>
   )
 }
