@@ -1677,7 +1677,22 @@ td strong {
   max-height: 100dvh;
   object-fit: contain;
   background: #000000;
+  opacity: 0;
   pointer-events: none;
+  user-select: none;
+}
+
+.splash-video-ready {
+  opacity: 1;
+}
+
+.splash-video::-webkit-media-controls,
+.splash-video::-webkit-media-controls-start-playback-button,
+.splash-video::-webkit-media-controls-enclosure,
+.splash-video::-webkit-media-controls-panel {
+  display: none !important;
+  opacity: 0 !important;
+  -webkit-appearance: none;
 }
 
 .splash-leaving {

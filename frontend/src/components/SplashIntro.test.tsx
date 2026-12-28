@@ -2,7 +2,13 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../App'
-import { SPLASH_FADE_MS, SPLASH_FALLBACK_MS, SPLASH_REDUCED_MS, SPLASH_SESSION_KEY } from './SplashIntro'
+import {
+  SPLASH_FADE_MS,
+  SPLASH_FALLBACK_MS,
+  SPLASH_REDUCED_MS,
+  SPLASH_SESSION_KEY,
+  SPLASH_VIDEO_POSTER,
+} from './SplashIntro'
 
 function mockPlans() {
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(
@@ -29,9 +35,13 @@ describe('abertura do TrainingBook', () => {
     const video = document.querySelector('video.splash-video')
     expect(video).toBeInstanceOf(HTMLVideoElement)
     expect(video).toHaveAttribute('src', expect.stringContaining('splash-discobolo.mp4'))
+    expect(video).toHaveAttribute('poster', SPLASH_VIDEO_POSTER)
     expect(video).toHaveAttribute('autoplay')
     expect(video).toHaveProperty('muted', true)
     expect(video).toHaveAttribute('playsinline')
+    expect(video).not.toHaveAttribute('controls')
+    expect(video).toHaveAttribute('aria-hidden', 'true')
+    expect(video).toHaveAttribute('tabindex', '-1')
   })
 
   it('pula o splash ao tocar na tela', async () => {
