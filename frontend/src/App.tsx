@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router'
 import { Layout } from './components/Layout'
-import { hasSeenSplash, SplashScreen } from './components/SplashScreen'
+import { hasSeenSplash, SplashIntro } from './components/SplashIntro'
 import { MetricsPage } from './pages/MetricsPage'
 import { PlanningsPage } from './pages/PlanningsPage'
 import { TrainingPage } from './pages/TrainingPage'
@@ -21,7 +21,7 @@ export function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </HashRouter>
-      {showSplash ? <SplashScreen onDone={() => setShowSplash(false)} /> : null}
+      {showSplash ? <SplashIntro onDone={() => setShowSplash(false)} /> : null}
     </>
   )
 }

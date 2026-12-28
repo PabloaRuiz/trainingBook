@@ -1,10 +1,11 @@
-const CACHE = 'trainingbook-v2'
+const CACHE = 'trainingbook-v3'
 
 const PRECACHE = [
   '/',
   '/index.html',
   '/manifest.json',
   '/favicon.svg',
+  '/splash-discobolo.mp4',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/icon-maskable-192.png',
