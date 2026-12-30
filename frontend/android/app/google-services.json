@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "1093904799793",
+    "project_id": "trainingbook-app",
+    "storage_bucket": "trainingbook-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1093904799793:android:eb2bb112e10dcc71d15d10",
+        "android_client_info": {
+          "package_name": "com.trainingbook.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1093904799793-1vb10jheeo0lbe7n971l07bnbom78i2f.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.trainingbook.app",
+            "certificate_hash": "1d7809b5ff761911a6dcbd351009a06964d355c7"
+          }
+        },
+        {
+          "client_id": "1093904799793-ktda5b5vdfbtvvj60qbbn2bubg3gqk4m.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA07KIodmJLqXrxD6ewBKFd6Q2vyJy05dI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1093904799793-ktda5b5vdfbtvvj60qbbn2bubg3gqk4m.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

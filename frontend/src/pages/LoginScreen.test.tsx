@@ -35,8 +35,8 @@ describe('login do TrainingBook', () => {
     renderApp()
 
     expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Entrar com Google' })).toBeDisabled()
-    expect(screen.getByRole('status')).toHaveTextContent('O login ainda não está configurado neste app.')
+    expect(screen.getByRole('img', { name: 'TrainingBook' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Entrar com Google' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Continuar sem conta' })).toBeEnabled()
   })
 

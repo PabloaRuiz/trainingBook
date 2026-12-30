@@ -27,8 +27,9 @@ export function installLocalBackend() {
 
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
-    const path = new URL(url, 'http://trainingbook.local').pathname
-    if (!path.startsWith('/v1/')) return current(input, init)
+    const resolved = new URL(url, window.location.origin)
+    const path = resolved.pathname
+    if (resolved.origin !== window.location.origin || !path.startsWith('/v1/')) return current(input, init)
     try {
       return await handleLocalRequest(path, init?.method ?? 'GET', init?.body)
     } catch (error) {

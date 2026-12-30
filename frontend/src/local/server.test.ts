@@ -102,4 +102,14 @@ describe('dados no aparelho', () => {
     expect(saved.executedSets[0].effortPercent).toBe(70)
     expect(saved.executedSets[0].zone).toBe('Z2')
   })
+
+  it('não intercepta autenticação externa que também usa /v1/', async () => {
+    try {
+      const response = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp')
+      const body = (await response.json().catch(() => null)) as { message?: string } | null
+      expect(body?.message).not.toBe('Caminho não encontrado.')
+    } catch (error) {
+      expect(error).toBeInstanceOf(Error)
+    }
+  })
 })

@@ -5,16 +5,12 @@ export type FirebaseWebConfig = {
   appId: string
 }
 
-/**
- * Cole aqui o config do app Web do Firebase.
- * Enquanto estes campos estiverem vazios, o login mostra que a autenticação
- * ainda não foi configurada e o app continua abrindo normalmente.
- */
+/** Config público do app Web do projeto Firebase trainingbook-app. */
 export const firebaseConfig: FirebaseWebConfig = {
-  apiKey: '',
-  authDomain: '',
-  projectId: '',
-  appId: '',
+  apiKey: 'AIzaSyC7yDuNEf5WNNyNkm8vNlwFWFOHWFEOr4s',
+  authDomain: 'trainingbook-app.firebaseapp.com',
+  projectId: 'trainingbook-app',
+  appId: '1:1093904799793:web:26763d3508f4e605d15d10',
 }
 
 export function isFirebaseConfigured(config: FirebaseWebConfig = firebaseConfig) {

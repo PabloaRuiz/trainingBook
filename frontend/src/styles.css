@@ -130,7 +130,7 @@ p {
 
 :focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 
 ::selection {
@@ -479,7 +479,6 @@ form {
 
 .planning-card {
   position: relative;
-  overflow: hidden;
 }
 
 .planning-open {
@@ -677,9 +676,10 @@ form {
 .day-strip {
   display: flex;
   gap: 8px;
-  margin: 0 -16px 16px;
-  padding: 0 16px 4px;
+  margin: 0 -16px 12px;
+  padding: 6px 16px 10px;
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: none;
 }
 
@@ -956,7 +956,8 @@ form {
 
 .metrics-chart-wrap {
   overflow-x: auto;
-  padding-bottom: 4px;
+  overflow-y: hidden;
+  padding: 4px 2px 8px;
 }
 
 .metrics-chart {
@@ -1197,8 +1198,9 @@ form {
   display: flex;
   gap: 8px;
   margin: 0;
-  padding: 0 0 8px;
+  padding: 4px 2px 10px;
   overflow-x: auto;
+  overflow-y: hidden;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
 }
@@ -1685,6 +1687,14 @@ td strong {
   font-weight: 750;
 }
 
+.login-logo {
+  display: block;
+  width: 88px;
+  height: 88px;
+  margin: 0 auto 18px;
+  border-radius: 24px;
+}
+
 .login-card {
   display: grid;
   gap: 14px;
@@ -1708,12 +1718,25 @@ td strong {
 }
 
 .login-google {
-  gap: 10px;
+  gap: 12px;
+  border: 1px solid #747775;
+  color: #1f1f1f;
+  background: #ffffff;
 }
 
 .login-google svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
+}
+
+[data-theme='dark'] .login-google {
+  border-color: #8e918f;
+  color: #e3e3e3;
+  background: #131314;
+}
+
+.login-google:disabled {
+  opacity: 0.55;
 }
 
 .login-divider {
