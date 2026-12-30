@@ -27,8 +27,9 @@ export function installLocalBackend() {
 
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
-    const path = new URL(url, 'http://trainingbook.local').pathname
-    if (!path.startsWith('/v1/')) return current(input, init)
+    const resolved = new URL(url, window.location.origin)
+    const path = resolved.pathname
+    if (resolved.origin !== window.location.origin || !path.startsWith('/v1/')) return current(input, init)
     try {
       return await handleLocalRequest(path, init?.method ?? 'GET', init?.body)
     } catch (error) {
@@ -137,30 +138,57 @@ async function handleLocalRequest(path: string, method: string, body: BodyInit |
     saveDatabase(database)
     return new Response(null, { status: 204 })
   }
-  if (parts[7] === 'exercises' && parts.length === 9 && method === 'POST') {
+  if (parts[7] === 'exercises' && parts.length === 8 && method === 'POST') {
     const session = requireSession(requireWeek(planning, parts[4]), parts[6])
     const exercise = exerciseFromInput(payload as ExerciseInput)
     session.exercises.push(exercise)
     saveDatabase(database)
     return jsonResponse(clone(exercise), 201)
   }
-  if (parts[7] === 'exercises' && parts.length === 10 && method === 'PUT') {
+  if (parts[7] === 'exercises' && parts.length === 9 && method === 'PUT') {
     const session = requireSession(requireWeek(planning, parts[4]), parts[6])
-    const exercise = session.exercises.find((item) => item.id === parts[9])
+    const exercise = session.exercises.find((item) => item.id === parts[8])
     if (!exercise) throw new Error('Exercício não encontrado.')
     const input = payload as ExerciseInput
     exercise.name = requiredText(input.name, 'Dê um nome ao exercício.')
     exercise.sets = input.sets
     exercise.repetitions = input.repetitions
-    exercise.load = input.load
     exercise.notes = input.notes
+    if (exercise.prescribedLoadKg == null) {
+      const prescribed = leadingLoad(exercise.load)
+      if (prescribed != null) exercise.prescribedLoadKg = prescribed
+    }
+    exercise.load = input.load
+    if (input.executedSets) {
+      exercise.executedSets = input.executedSets.map((set) => ({
+        id: set.id && !set.id.startsWith('draft-') ? set.id : newId(),
+        setNumber: set.setNumber,
+        loadKg: numberOrNull(set.loadKg),
+        repetitions: numberOrNull(set.repetitions),
+        rpe: numberOrNull(set.rpe),
+        notes: set.notes ?? null,
+        avgHeartRate: numberOrNull(set.avgHeartRate),
+        effortPercent: numberOrNull(set.effortPercent),
+        zone: set.zone ?? null,
+      }))
+      const loads = exercise.executedSets
+        .map((set) => set.loadKg)
+        .filter((load): load is number => load != null)
+      if (loads.length > 0) {
+        const average = loads.reduce((sum, load) => sum + load, 0) / loads.length
+        exercise.load = `${trimNumber(Math.round(average * 1000) / 1000)} kg`
+      }
+    }
+    if (typeof input.completed === 'boolean') exercise.completed = input.completed
+    if (typeof input.cardio === 'boolean') exercise.cardio = input.cardio
+    if (input.category !== undefined) exercise.category = input.category
     saveDatabase(database)
     return jsonResponse(clone(exercise))
   }
-  if (parts[7] === 'exercises' && parts.length === 10 && method === 'DELETE') {
+  if (parts[7] === 'exercises' && parts.length === 9 && method === 'DELETE') {
     const session = requireSession(requireWeek(planning, parts[4]), parts[6])
     const before = session.exercises.length
-    session.exercises = session.exercises.filter((exercise) => exercise.id !== parts[9])
+    session.exercises = session.exercises.filter((exercise) => exercise.id !== parts[8])
     if (session.exercises.length === before) throw new Error('Exercício não encontrado.')
     saveDatabase(database)
     return new Response(null, { status: 204 })
@@ -239,10 +267,11 @@ function exerciseFromInput(input: ExerciseInput): Exercise {
     repetitions: input.repetitions,
     load: input.load,
     notes: input.notes,
-    category: null,
+    category: input.category ?? null,
     prescription: null,
     prescribedLoadKg: null,
     executedSets: [],
+    cardio: Boolean(input.cardio),
   }
 }
 
@@ -359,6 +388,18 @@ function requiredText(value: string | null | undefined, message: string) {
   const text = (value ?? '').trim()
   if (!text) throw new Error(message)
   return text
+}
+
+function leadingLoad(value: string | null | undefined) {
+  if (!value) return null
+  const match = value.trim().match(/^(\d+(?:[.,]\d+)?)/)
+  if (!match) return null
+  const parsed = Number(match[1].replace(',', '.'))
+  return Number.isFinite(parsed) ? parsed : null
+}
+
+function numberOrNull(value: number | null | undefined) {
+  return value == null || Number.isNaN(value) ? null : value
 }
 
 function positiveInt(value: string | null) {

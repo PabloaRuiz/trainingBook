@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { SelectSheet } from '../components/SelectSheet'
+import { buildExerciseRecords } from '../local/history'
 import { planningApi } from '../services/api'
 import { planningSelection } from '../services/selection'
 import type { LoadProgression, LoadProgressionExercise, Planning, TrainingMetrics } from '../types'
@@ -13,9 +15,9 @@ const dayLabels: Record<string, string> = {
   SUNDAY: 'Domingo',
 }
 
-const chartWidth = 760
-const chartHeight = 280
-const chartPadding = { top: 20, right: 20, bottom: 40, left: 52 }
+const chartWidth = 360
+const chartHeight = 220
+const chartPadding = { top: 28, right: 18, bottom: 36, left: 28 }
 
 function formatLoad(value: number) {
   return value % 1 === 0 ? `${value}` : value.toFixed(1).replace('.', ',')
@@ -61,6 +63,8 @@ export function MetricsPage() {
   const [weekTo, setWeekTo] = useState(Number.POSITIVE_INFINITY)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [view, setView] = useState<'evolution' | 'records'>('evolution')
+  const [recordQuery, setRecordQuery] = useState('')
 
   useEffect(() => {
     planningApi
@@ -116,62 +120,118 @@ export function MetricsPage() {
 
   if (loading) return <div className="empty-state">Carregando métricas...</div>
 
+  const records = buildExerciseRecords(plannings).filter((record) =>
+    record.name.toLowerCase().includes(recordQuery.trim().toLowerCase()),
+  )
+
   return (
-    <div>
-      <header className="page-header training-header">
-        <div>
-          <span className="eyebrow">Evolução</span>
-          <h1>Métricas</h1>
-          <p>Carga, volume, RPE e o que ficou de fora do gráfico.</p>
-        </div>
-        <div className="header-selects metrics-header-selects">
-          <label>
-            Planejamento
-            <select
-              aria-label="Selecionar planejamento"
-              value={planning?.id || ''}
-              onChange={(event) => void changePlanning(event.target.value)}
-            >
-              {plannings.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.title}
-                </option>
+    <div className="metrics-screen">
+      <div className="segmented" role="tablist" aria-label="Visão das métricas">
+        <button
+          className={view === 'evolution' ? 'segment selected' : 'segment'}
+          type="button"
+          role="tab"
+          aria-selected={view === 'evolution'}
+          onClick={() => setView('evolution')}
+        >
+          Evolução
+        </button>
+        <button
+          className={view === 'records' ? 'segment selected' : 'segment'}
+          type="button"
+          role="tab"
+          aria-selected={view === 'records'}
+          onClick={() => setView('records')}
+        >
+          Recordes
+        </button>
+      </div>
+
+      {view === 'records' ? (
+        <section className="records-panel">
+          <input
+            className="search"
+            type="search"
+            aria-label="Buscar recordes"
+            placeholder="Buscar exercício"
+            value={recordQuery}
+            onChange={(event) => setRecordQuery(event.target.value)}
+          />
+          {records.length === 0 ? (
+            <div className="empty-state">
+              <h2>Nenhum recorde ainda</h2>
+              <p>Registre carga e repetições em Treinos para ver o maior peso, o 1RM estimado e o volume de cada exercício.</p>
+            </div>
+          ) : (
+            <div className="record-list">
+              {records.map((record) => (
+                <article className="record-card" key={record.name}>
+                  <header className="record-card-header">
+                    <h2>{record.name}</h2>
+                    <span className={`record-trend ${record.trend}`}>{trendLabel(record.trend)}</span>
+                  </header>
+                  <dl className="record-stats">
+                    <div>
+                      <dt>Maior carga</dt>
+                      <dd>
+                        {formatLoad(record.maxLoadKg)} kg
+                        {record.maxLoadReps != null ? ` × ${record.maxLoadReps}` : ''}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>1RM estimado</dt>
+                      <dd>{record.estimatedOneRm == null ? '—' : `${formatLoad(record.estimatedOneRm)} kg`}</dd>
+                    </div>
+                    <div>
+                      <dt>Maior volume</dt>
+                      <dd>{formatLoad(record.bestSessionVolume)} kg</dd>
+                    </div>
+                  </dl>
+                  <p className="record-when">{record.whenLabel}</p>
+                </article>
               ))}
-            </select>
-          </label>
-          <label>
-            Da semana
-            <select aria-label="Semana inicial" value={weekFrom} onChange={(event) => setWeekFrom(Number(event.target.value))}>
-              {(planning?.weeks || []).map((week) => <option key={week.weekNumber} value={week.weekNumber}>S{week.weekNumber}</option>)}
-            </select>
-          </label>
-          <label>
-            Até a semana
-            <select aria-label="Semana final" value={Number.isFinite(weekTo) ? weekTo : planning?.numberOfWeeks || 1} onChange={(event) => setWeekTo(Number(event.target.value))}>
-              {(planning?.weeks || []).map((week) => <option key={week.weekNumber} value={week.weekNumber}>S{week.weekNumber}</option>)}
-            </select>
-          </label>
-          <label>
-            Exercício
-            <select
-              aria-label="Selecionar exercício"
-              value={selectedExercise}
-              onChange={(event) => setSelectedExercise(event.target.value)}
-              disabled={exerciseOptions.length === 0}
-            >
-              {exerciseOptions.length > 0 ? (
-                exerciseOptions.map((exercise) => (
-                  <option key={exercise.exerciseName} value={exercise.exerciseName}>
-                    {exercise.exerciseName}
-                  </option>
-                ))
-              ) : (
-                <option value="">Sem dados</option>
-              )}
-            </select>
-          </label>
+            </div>
+          )}
+        </section>
+      ) : (
+      <>
+      <div className="metrics-filters">
+        <SelectSheet
+          label="Selecionar planejamento"
+          caption="Planejamento"
+          value={planning?.id || ''}
+          options={plannings.map((item) => ({ value: item.id, label: item.title }))}
+          onChange={(planningId) => void changePlanning(planningId)}
+        />
+        <div className="metrics-filter-row">
+          <SelectSheet
+            label="Semana inicial"
+            caption="De"
+            value={String(weekFrom)}
+            options={(planning?.weeks || []).map((week) => ({ value: String(week.weekNumber), label: `S${week.weekNumber}` }))}
+            onChange={(value) => setWeekFrom(Number(value))}
+          />
+          <SelectSheet
+            label="Semana final"
+            caption="Até"
+            value={String(Number.isFinite(weekTo) ? weekTo : planning?.numberOfWeeks || 1)}
+            options={(planning?.weeks || []).map((week) => ({ value: String(week.weekNumber), label: `S${week.weekNumber}` }))}
+            onChange={(value) => setWeekTo(Number(value))}
+          />
         </div>
-      </header>
+        <SelectSheet
+          label="Selecionar exercício"
+          caption="Exercício"
+          value={selectedExercise}
+          options={
+            exerciseOptions.length > 0
+              ? exerciseOptions.map((exercise) => ({ value: exercise.exerciseName, label: exercise.exerciseName }))
+              : [{ value: '', label: 'Sem dados' }]
+          }
+          disabled={exerciseOptions.length === 0}
+          onChange={setSelectedExercise}
+        />
+      </div>
 
       {error && <div className="alert error">{error}</div>}
 
@@ -272,29 +332,15 @@ export function MetricsPage() {
                     <p>O ponto usa a média das cargas das séries registradas naquela semana e sessão.</p>
                   </div>
                 </div>
-                <div className="exercise-table-wrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Semana</th>
-                        <th>Treino</th>
-                        <th>Dia</th>
-                        <th>Carga</th>
-                        <th>Observações</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {visiblePoints.map((point) => (
-                        <tr key={`${point.weekNumber}-${point.sessionName}-${point.rawLoad}`}>
-                          <td>Semana {point.weekNumber}</td>
-                          <td>{point.sessionName}</td>
-                          <td>{dayLabels[point.dayOfWeek] || point.dayOfWeek}</td>
-                          <td>{point.rawLoad}</td>
-                          <td>{point.notes || '—'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="metric-cards">
+                  {visiblePoints.map((point) => (
+                    <article className="metric-row-card" key={`${point.weekNumber}-${point.sessionName}-${point.rawLoad}`}>
+                      <strong>{point.sessionName}</strong>
+                      <span>Semana {point.weekNumber} · {dayLabels[point.dayOfWeek] || point.dayOfWeek}</span>
+                      <span className="metric-row-value">{point.rawLoad.replace('.', ',')}</span>
+                      {point.notes ? <small>{point.notes}</small> : null}
+                    </article>
+                  ))}
                 </div>
               </section>
             </>
@@ -307,10 +353,16 @@ export function MetricsPage() {
 
           <section className="metrics-table-panel">
             <div className="section-heading"><div><h2>Repetições por semana</h2><p>Execução comparada à meta prescrita para {selectedExercise || 'o exercício selecionado'}.</p></div></div>
-            <div className="exercise-table-wrap"><table><thead><tr><th>Semana</th><th>Meta prescrita</th><th>Executadas</th><th>Aderência</th></tr></thead><tbody>
-              {repetitionTrend.map((item) => <tr key={`${item.weekNumber}-${item.exerciseName}`}><td>Semana {item.weekNumber}</td><td>{item.prescribedRepetitions}</td><td>{item.executedRepetitions || '—'}</td><td>{item.repetitionAdherencePercentage === null ? '—' : `${formatLoad(item.repetitionAdherencePercentage)}%`}</td></tr>)}
-              {repetitionTrend.length === 0 && <tr><td colSpan={4}>Sem prescrição estruturada ou execução registrada neste período.</td></tr>}
-            </tbody></table></div>
+            <div className="metric-cards">
+              {repetitionTrend.map((item) => (
+                <article className="metric-row-card" key={`${item.weekNumber}-${item.exerciseName}`}>
+                  <strong>Semana {item.weekNumber}</strong>
+                  <span>Meta {item.prescribedRepetitions} · feitas {item.executedRepetitions || '—'}</span>
+                  <span className="metric-row-value">{item.repetitionAdherencePercentage === null ? '—' : `${formatLoad(item.repetitionAdherencePercentage)}%`}</span>
+                </article>
+              ))}
+              {repetitionTrend.length === 0 && <p className="table-empty">Sem prescrição estruturada ou execução registrada neste período.</p>}
+            </div>
           </section>
 
           <section className="metrics-table-panel">
@@ -320,26 +372,21 @@ export function MetricsPage() {
                 <p>Volume soma carga × repetições e RPE é a média das séries informadas, somente para este exercício e período.</p>
               </div>
             </div>
-            <div className="exercise-table-wrap">
-              <table>
-                <thead>
-                  <tr><th>Semana</th><th>Séries prescritas</th><th>Séries registradas</th><th>Repetições (exec./meta)</th><th>Aderência</th><th>Volume (kg)</th><th>RPE médio</th><th>Registros de RPE</th></tr>
-                </thead>
-                <tbody>
-                  {exerciseWeekMetrics.map((item) => (
-                    <tr key={item.weekNumber}>
-                      <td>Semana {item.weekNumber}</td>
-                      <td>{item.prescribedSets}</td>
-                      <td>{item.setsWithLoadAndRepetitions}</td>
-                      <td>{item.executedRepetitions}/{item.prescribedRepetitions}</td>
-                      <td>{item.repetitionAdherencePercentage === null ? '—' : `${formatLoad(item.repetitionAdherencePercentage)}%`}</td>
-                      <td>{item.recordedVolumeKg === null ? '—' : `${formatLoad(item.recordedVolumeKg)}${item.volumeMayBePartial ? ' (parcial)' : ''}`}</td>
-                      <td>{item.averageRpe === null ? '—' : formatLoad(item.averageRpe)}</td>
-                      <td>{item.setsWithRpe}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="metric-cards">
+              {exerciseWeekMetrics.map((item) => (
+                <article className="metric-row-card" key={item.weekNumber}>
+                  <strong>Semana {item.weekNumber}</strong>
+                  <span>Séries {item.setsWithLoadAndRepetitions}/{item.prescribedSets} · reps {item.executedRepetitions}/{item.prescribedRepetitions}</span>
+                  <span className="metric-row-value">
+                    {item.recordedVolumeKg === null ? '—' : `${formatLoad(item.recordedVolumeKg)}${item.volumeMayBePartial ? ' (parcial)' : ''}`}
+                  </span>
+                  <span>
+                    Aderência {item.repetitionAdherencePercentage === null ? '—' : `${formatLoad(item.repetitionAdherencePercentage)}%`}
+                    {item.averageRpe === null ? '' : ` · RPE ${formatLoad(item.averageRpe)}`}
+                    {` · ${item.setsWithRpe} registro(s) de RPE`}
+                  </span>
+                </article>
+              ))}
             </div>
           </section>
 
@@ -373,6 +420,15 @@ export function MetricsPage() {
           </section>
         </>
       )}
+      </>
+      )}
     </div>
   )
+}
+
+function trendLabel(trend: 'up' | 'down' | 'stable' | 'new') {
+  if (trend === 'up') return 'Subiu'
+  if (trend === 'down') return 'Desceu'
+  if (trend === 'stable') return 'Estável'
+  return 'Novo'
 }

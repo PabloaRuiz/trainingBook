@@ -1,6 +1,8 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Layout } from '../components/Layout'
 import { TrainingPage } from './TrainingPage'
 
 const planning = {
@@ -31,72 +33,130 @@ const planning = {
   ],
 }
 
+const multiDayPlanning = {
+  ...planning,
+  totalSessions: 2,
+  weeks: [
+    {
+      ...planning.weeks[0],
+      sessions: [
+        planning.weeks[0].sessions[0],
+        {
+          id: 's2',
+          name: 'Treino B',
+          dayOfWeek: 'WEDNESDAY',
+          completed: true,
+          exercises: [
+            { id: 'e2', name: 'Supino', sets: 4, repetitions: 8, load: '60 kg', notes: '' },
+          ],
+        },
+      ],
+    },
+  ],
+}
+
+function mockPlanning(data: typeof planning) {
+  vi.spyOn(globalThis, 'fetch')
+    .mockResolvedValueOnce(
+      new Response(JSON.stringify([data]), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+    .mockResolvedValueOnce(
+      new Response(JSON.stringify(data), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+}
+
+function renderTraining() {
+  return render(
+    <MemoryRouter initialEntries={['/treinos']}>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="treinos" element={<TrainingPage />} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  )
+}
+
 describe('TrainingPage', () => {
-  afterEach(() => vi.restoreAllMocks())
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-21T12:00:00'))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
 
   it('carrega o planejamento selecionado e exibe seus exercícios', async () => {
-    vi.spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify([planning]), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      )
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify(planning), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      )
+    mockPlanning(planning)
+    const user = userEvent.setup()
 
-    render(<TrainingPage />)
+    renderTraining()
 
     expect((await screen.findAllByText('Agachamento')).length).toBeGreaterThan(0)
-    expect(screen.getByDisplayValue('Base')).toBeInTheDocument()
     expect(screen.getByText('Segunda-feira')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Segunda-feira' })).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Terça-feira' })).not.toBeInTheDocument()
+
+    await user.click(await screen.findByRole('button', { name: 'Planilha e fase' }))
+    expect(screen.getByRole('button', { name: 'Fase da semana' })).toHaveTextContent('Base')
+  })
+
+  it('mostra só os dias com treino e troca a sessão ao escolher o dia', async () => {
+    mockPlanning(multiDayPlanning)
+    const user = userEvent.setup()
+
+    renderTraining()
+
+    expect(await screen.findByRole('tab', { name: 'Segunda-feira' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Quarta-feira, concluído' })).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Sexta-feira' })).not.toBeInTheDocument()
+    expect(screen.getByText('Treino A')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: 'Quarta-feira, concluído' }))
+    expect(screen.getByText('Treino B')).toBeInTheDocument()
+    expect(screen.getByText('Supino')).toBeInTheDocument()
+    expect(screen.queryByText('Agachamento')).not.toBeInTheDocument()
+  })
+
+  it('expande o exercício para registrar as séries', async () => {
+    mockPlanning(planning)
+    const user = userEvent.setup()
+
+    renderTraining()
+
+    expect(await screen.findByText('Agachamento')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Peso do Agachamento, série 1')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /^Agachamento/ }))
+    expect(screen.getByLabelText('Peso do Agachamento, série 1')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Salvar pesos' })).toBeInTheDocument()
   })
 
   it('abre o formulário para adicionar exercício', async () => {
-    vi.spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify([planning]), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      )
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify(planning), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      )
+    mockPlanning(planning)
     const user = userEvent.setup()
 
-    render(<TrainingPage />)
+    renderTraining()
 
-    await user.click(await screen.findByRole('button', { name: '+ Adicionar exercício' }))
+    await user.click(await screen.findByRole('button', { name: 'Adicionar exercício' }))
     expect(screen.getByRole('dialog', { name: 'Novo exercício' })).toBeInTheDocument()
   })
 
   it('pede confirmação antes de excluir exercício', async () => {
-    vi.spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify([planning]), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      )
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify(planning), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      )
+    mockPlanning(planning)
     const user = userEvent.setup()
 
-    render(<TrainingPage />)
+    renderTraining()
 
-    await user.click(await screen.findByRole('button', { name: 'Excluir Agachamento' }))
+    await user.click(await screen.findByRole('button', { name: 'Mais ações de Agachamento' }))
+    await user.click(screen.getByRole('button', { name: 'Excluir Agachamento' }))
     expect(screen.getByRole('dialog', { name: 'Excluir exercício' })).toBeInTheDocument()
     expect(screen.getByText(/Excluir o exercício "Agachamento"/)).toBeInTheDocument()
   })
@@ -142,10 +202,10 @@ describe('TrainingPage', () => {
       )
     const user = userEvent.setup()
 
-    render(<TrainingPage />)
+    renderTraining()
 
     await user.click(await screen.findByRole('button', { name: 'Marcar como concluído' }))
-    expect(await screen.findByRole('button', { name: 'Concluído' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Treino feito' })).toBeInTheDocument()
   })
 
   it('gera prévia da planilha antes de importar', async () => {
@@ -194,8 +254,9 @@ describe('TrainingPage', () => {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     })
 
-    render(<TrainingPage />)
+    renderTraining()
 
+    await user.click(await screen.findByRole('button', { name: 'Planilha e fase' }))
     expect(await screen.findByRole('link', { name: 'Baixar modelo XLSX' })).toHaveAttribute('href', '/modelo-treino.xlsx')
 
     const input = (await screen.findByLabelText('Importar planilha')) as HTMLInputElement

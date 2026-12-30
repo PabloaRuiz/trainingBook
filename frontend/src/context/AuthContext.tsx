@@ -1,77 +1,151 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { authApi } from '../services/api'
-import { authSession } from '../services/session'
-import type { AuthenticatedUser, AuthInput, RegisterInput } from '../types'
+import {
+  authConfigured,
+  getCurrentAccount,
+  registerWithEmail,
+  sendAccountPasswordReset,
+  signInWithEmail,
+  signInWithGoogle,
+  signOutAccount,
+  subscribeAccount,
+} from '../auth/client'
+import { authErrorMessage } from '../auth/errors'
+import { clearGuestChoice, continueWithoutAccount, hasContinuedWithoutAccount } from '../auth/guest'
+import type { AccountUser } from '../auth/types'
 
-type AuthState =
-  | { status: 'loading'; user: null }
-  | { status: 'anonymous'; user: null }
-  | { status: 'authenticated'; user: AuthenticatedUser }
+type AuthStatus = 'loading' | 'signed-out' | 'guest' | 'signed-in'
 
 type AuthContextValue = {
-  state: AuthState
-  login: (input: AuthInput) => Promise<void>
-  register: (input: RegisterInput) => Promise<void>
-  logout: () => void
+  status: AuthStatus
+  user: AccountUser | null
+  configured: boolean
+  signInEmail: (email: string, password: string) => Promise<void>
+  registerEmail: (email: string, password: string) => Promise<void>
+  signInGoogle: () => Promise<void>
+  resetPassword: (email: string) => Promise<void>
+  continueAsGuest: () => void
+  requestLogin: () => void
+  signOut: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AuthState>({ status: 'loading', user: null })
+  const [status, setStatus] = useState<AuthStatus>('loading')
+  const [user, setUser] = useState<AccountUser | null>(null)
+  const configured = authConfigured()
 
   useEffect(() => {
     let active = true
 
     async function bootstrap() {
-      const token = authSession.getAccessToken()
-      if (!token) {
-        if (active) setState({ status: 'anonymous', user: null })
-        return
-      }
-
       try {
-        const user = await authApi.me()
-        authSession.setSession(token, user)
-        if (active) setState({ status: 'authenticated', user })
+        const current = await getCurrentAccount()
+        if (!active) return
+        if (current) {
+          clearGuestChoice()
+          setUser(current)
+          setStatus('signed-in')
+          return
+        }
       } catch {
-        authSession.clear()
-        if (active) setState({ status: 'anonymous', user: null })
+        // Sem Firebase configurado, ou sem sessão salva, o app segue para a escolha de entrada.
       }
+      if (!active) return
+      setUser(null)
+      setStatus(hasContinuedWithoutAccount() ? 'guest' : 'signed-out')
     }
 
     void bootstrap()
 
-    return authSession.subscribe(() => {
-      const token = authSession.getAccessToken()
-      const user = authSession.getUser()
-      if (!token || !user) {
-        setState({ status: 'anonymous', user: null })
+    const unsubscribe = subscribeAccount((next) => {
+      if (!active) return
+      if (next) {
+        clearGuestChoice()
+        setUser(next)
+        setStatus('signed-in')
         return
       }
-      setState({ status: 'authenticated', user })
+      setUser(null)
+      setStatus((current) => (current === 'loading' ? current : hasContinuedWithoutAccount() ? 'guest' : 'signed-out'))
     })
+
+    return () => {
+      active = false
+      unsubscribe()
+    }
   }, [])
 
   const value = useMemo<AuthContextValue>(
     () => ({
-      state,
-      login: async (input) => {
-        const response = await authApi.login(input)
-        authSession.setSession(response.accessToken, response.user)
-        setState({ status: 'authenticated', user: response.user })
+      status,
+      user,
+      configured,
+      signInEmail: async (email, password) => {
+        try {
+          const next = await signInWithEmail(email, password)
+          if (next) {
+            clearGuestChoice()
+            setUser(next)
+            setStatus('signed-in')
+          }
+        } catch (error) {
+          throw new Error(authErrorMessage(error))
+        }
       },
-      register: async (input) => {
-        const response = await authApi.register(input)
-        authSession.setSession(response.accessToken, response.user)
-        setState({ status: 'authenticated', user: response.user })
+      registerEmail: async (email, password) => {
+        try {
+          const next = await registerWithEmail(email, password)
+          if (next) {
+            clearGuestChoice()
+            setUser(next)
+            setStatus('signed-in')
+          }
+        } catch (error) {
+          throw new Error(authErrorMessage(error))
+        }
       },
-      logout: () => {
-        authSession.clear()
-        setState({ status: 'anonymous', user: null })
+      signInGoogle: async () => {
+        try {
+          const next = await signInWithGoogle()
+          if (next) {
+            clearGuestChoice()
+            setUser(next)
+            setStatus('signed-in')
+          }
+        } catch (error) {
+          throw new Error(authErrorMessage(error))
+        }
+      },
+      resetPassword: async (email) => {
+        try {
+          await sendAccountPasswordReset(email)
+        } catch (error) {
+          throw new Error(authErrorMessage(error))
+        }
+      },
+      continueAsGuest: () => {
+        continueWithoutAccount()
+        setUser(null)
+        setStatus('guest')
+      },
+      requestLogin: () => {
+        clearGuestChoice()
+        setUser(null)
+        setStatus('signed-out')
+      },
+      signOut: async () => {
+        try {
+          await signOutAccount()
+        } catch (error) {
+          throw new Error(authErrorMessage(error))
+        }
+        clearGuestChoice()
+        setUser(null)
+        setStatus('signed-out')
       },
     }),
-    [state],
+    [configured, status, user],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
@@ -79,8 +153,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth() {
   const context = useContext(AuthContext)
-  if (!context) {
-    throw new Error('useAuth must be used within AuthProvider')
-  }
+  if (!context) throw new Error('useAuth must be used within AuthProvider')
   return context
 }

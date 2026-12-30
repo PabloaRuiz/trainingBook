@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { useAppBarActions } from '../components/Layout'
 import { Modal } from '../components/Modal'
 import { PlanningForm } from '../components/Forms'
 import { planningApi } from '../services/api'
@@ -13,6 +14,7 @@ export function PlanningsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [editor, setEditor] = useState<Planning | 'new' | null>(null)
+  const [menuPlanning, setMenuPlanning] = useState<Planning | null>(null)
   const [planningPendingDeletion, setPlanningPendingDeletion] = useState<Planning | null>(null)
   const navigate = useNavigate()
 
@@ -33,6 +35,18 @@ export function PlanningsPage() {
         (planning.description || '').toLowerCase().includes(normalized),
     )
   }, [plannings, query])
+
+  const appBarActions = useMemo(
+    () => (
+      <button className="icon-action" type="button" aria-label="Novo planejamento" onClick={() => setEditor('new')}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2.2" />
+        </svg>
+      </button>
+    ),
+    [],
+  )
+  useAppBarActions(appBarActions)
 
   function openPlanning(planningId: string) {
     planningSelection.set(planningId)
@@ -73,18 +87,7 @@ export function PlanningsPage() {
   }
 
   return (
-    <div>
-      <header className="page-header">
-        <div>
-          <span className="eyebrow">Ciclos</span>
-          <h1>Planejamentos</h1>
-          <p>Seus ciclos de treino e o quanto cada um já andou.</p>
-        </div>
-        <button className="button primary" onClick={() => setEditor('new')}>
-          + Novo planejamento
-        </button>
-      </header>
-
+    <div className="plans-screen">
       {error && <div className="alert error">{error}</div>}
 
       <div className="toolbar">
@@ -92,11 +95,10 @@ export function PlanningsPage() {
           className="search"
           type="search"
           aria-label="Buscar planejamentos"
-          placeholder="Buscar por título ou descrição..."
+          placeholder="Buscar planejamento"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
-        <span className="result-count">{filtered.length} planejamento(s)</span>
       </div>
 
       {loading ? (
@@ -104,52 +106,88 @@ export function PlanningsPage() {
       ) : filtered.length === 0 ? (
         <div className="empty-state">
           <h2>Nenhum planejamento encontrado</h2>
-          <p>Crie um planejamento para começar a organizar seus treinos.</p>
+          <button className="button primary" type="button" onClick={() => setEditor('new')}>
+            Novo planejamento
+          </button>
         </div>
       ) : (
-        <section className="planning-grid" aria-label="Lista de planejamentos">
+        <section className="planning-list" aria-label="Lista de planejamentos">
           {filtered.map((planning) => (
             <article className="planning-card" key={planning.id}>
-              <div className="card-accent" />
-              <span className="pill">{planning.numberOfWeeks} semanas</span>
-              <h2>{planning.title}</h2>
-              <p>{planning.description || 'Sem descrição.'}</p>
-              <div className="planning-progress" aria-label={`Progresso de ${planning.title}`}>
-                <div className="progress-label">
-                  <strong>{planning.progressPercentage}% concluído</strong>
-                  <span>
-                    {planning.completedSessions}/{planning.totalSessions} sessões
+              <button className="planning-open" type="button" onClick={() => openPlanning(planning.id)}>
+                <div className="planning-open-top">
+                  <h2>{planning.title}</h2>
+                  <span className="planning-chevron" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                      <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2" />
+                    </svg>
                   </span>
                 </div>
-                <div className="progress-bar" aria-hidden="true">
-                  <div
-                    className="progress-bar-fill"
-                    style={{ width: `${planning.progressPercentage}%` }}
-                  />
+                {planning.description ? <p>{planning.description}</p> : null}
+                <div className="planning-progress" aria-label={`Progresso de ${planning.title}`}>
+                  <div className="progress-label">
+                    <strong>{planning.progressPercentage}% concluído</strong>
+                    <span>
+                      {planning.completedSessions}/{planning.totalSessions} sessões
+                    </span>
+                  </div>
+                  <div className="progress-bar" aria-hidden="true">
+                    <div
+                      className="progress-bar-fill"
+                      style={{ width: `${planning.progressPercentage}%` }}
+                    />
+                  </div>
                 </div>
-              </div>
-              <div className="card-meta">
-                <span>{planning.weeks?.length || 0} semanas configuradas</span>
-                <div className="inline-actions">
-                  <button className="text-button" onClick={() => openPlanning(planning.id)}>
-                    Abrir treinos →
-                  </button>
-                  <button className="text-button" onClick={() => setEditor(planning)}>
-                    Editar
-                  </button>
-                  <button
-                    className="text-button danger"
-                    onClick={() => setPlanningPendingDeletion(planning)}
-                  >
-                    Excluir
-                  </button>
-                </div>
-              </div>
+                <span className="planning-weeks">{planning.weeks?.length || 0} semanas</span>
+              </button>
+              <button
+                className="icon-action planning-more"
+                type="button"
+                aria-label={`Mais ações de ${planning.title}`}
+                onClick={() => setMenuPlanning(planning)}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="6" r="1.6" fill="currentColor" />
+                  <circle cx="12" cy="12" r="1.6" fill="currentColor" />
+                  <circle cx="12" cy="18" r="1.6" fill="currentColor" />
+                </svg>
+              </button>
             </article>
           ))}
         </section>
       )}
+      {!loading && filtered.length > 0 && (
+        <button className="button secondary add-block" type="button" onClick={() => setEditor('new')}>
+          Novo planejamento
+        </button>
+      )}
 
+      {menuPlanning && (
+        <Modal title={menuPlanning.title} onClose={() => setMenuPlanning(null)}>
+          <div className="action-sheet">
+            <button
+              className="button secondary"
+              type="button"
+              onClick={() => {
+                setEditor(menuPlanning)
+                setMenuPlanning(null)
+              }}
+            >
+              Editar
+            </button>
+            <button
+              className="button danger"
+              type="button"
+              onClick={() => {
+                setPlanningPendingDeletion(menuPlanning)
+                setMenuPlanning(null)
+              }}
+            >
+              Excluir
+            </button>
+          </div>
+        </Modal>
+      )}
       {editor && (
         <Modal title={editor === 'new' ? 'Novo planejamento' : 'Editar planejamento'} onClose={() => setEditor(null)}>
           <PlanningForm

@@ -80,7 +80,7 @@ describe('PlanningsPage', () => {
       </MemoryRouter>,
     )
 
-    await user.click(await screen.findByRole('button', { name: '+ Novo planejamento' }))
+    await user.click(await screen.findByRole('button', { name: 'Novo planejamento' }))
     await user.type(screen.getByLabelText('Título'), 'Novo ciclo')
     await user.click(screen.getByRole('button', { name: 'Salvar' }))
 
@@ -114,12 +114,14 @@ describe('PlanningsPage', () => {
       </MemoryRouter>,
     )
 
-    await user.click(await screen.findByRole('button', { name: 'Editar' }))
+    await user.click(await screen.findByRole('button', { name: 'Mais ações de Hipertrofia' }))
+    await user.click(screen.getByRole('button', { name: 'Editar' }))
     await user.clear(screen.getByLabelText('Título'))
     await user.type(screen.getByLabelText('Título'), updated.title)
     await user.click(screen.getByRole('button', { name: 'Salvar' }))
 
     expect(await screen.findByText(updated.title)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: `Mais ações de ${updated.title}` }))
     await user.click(screen.getByRole('button', { name: 'Excluir' }))
     const dialog = screen.getByRole('dialog', { name: 'Excluir planejamento' })
     await user.click(within(dialog).getByRole('button', { name: 'Excluir' }))
