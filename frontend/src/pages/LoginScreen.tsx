@@ -73,7 +73,11 @@ export function LoginScreen() {
         </button>
       </header>
 
-      <img className="login-logo" src={`${import.meta.env.BASE_URL}icons/icon-192.png`} alt="TrainingBook" />
+      <img
+        className="login-logo"
+        src={`${import.meta.env.BASE_URL}icons/${theme === 'gray' ? 'emblem-gray.png' : 'icon-192.png'}`}
+        alt="TrainingBook"
+      />
 
       <section className="login-card">
         <h1>{mode === 'login' ? 'Entrar' : 'Criar conta'}</h1>
