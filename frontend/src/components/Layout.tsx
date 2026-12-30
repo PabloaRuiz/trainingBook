@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { Capacitor } from '@capacitor/core'
 import { applyTheme, readTheme, saveTheme, type ThemeName } from '../theme'
+import { AccountSheet } from './AccountSheet'
 
 const links = [
   { to: '/', label: 'Planos', icon: DashboardIcon },
@@ -180,6 +181,7 @@ export function Layout() {
   const location = useLocation()
   const [appBarActions, setAppBarActions] = useState<ReactNode>(null)
   const [theme, setTheme] = useState<ThemeName>(() => readTheme())
+  const [accountOpen, setAccountOpen] = useState(false)
   const showInstallHint = !Capacitor.isNativePlatform() && !location.pathname.startsWith('/treinos')
   const title = titles[location.pathname] || 'TrainingBook'
   const context = useMemo(() => ({ setAppBarActions }), [])
@@ -209,6 +211,18 @@ export function Layout() {
               {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
             </button>
             {appBarActions}
+            <button className="icon-action" type="button" aria-label="Conta" onClick={() => setAccountOpen(true)}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="8" r="3.2" fill="none" stroke="currentColor" strokeWidth="2" />
+                <path
+                  d="M5.5 19c.8-3.2 3.2-5 6.5-5s5.7 1.8 6.5 5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeLinecap="round"
+                  strokeWidth="2"
+                />
+              </svg>
+            </button>
           </div>
         </header>
 
@@ -232,6 +246,7 @@ export function Layout() {
             </NavLink>
           ))}
         </nav>
+        {accountOpen ? <AccountSheet onClose={() => setAccountOpen(false)} /> : null}
       </div>
     </LayoutContext.Provider>
   )

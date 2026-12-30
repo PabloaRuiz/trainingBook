@@ -2,11 +2,12 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../App'
+import { AuthProvider } from '../context/AuthContext'
 import {
   SPLASH_FADE_MS,
   SPLASH_FALLBACK_MS,
   SPLASH_REDUCED_MS,
-  SPLASH_SESSION_KEY,
+  SPLASH_SEEN_KEY,
   SPLASH_VIDEO_POSTER,
 } from './SplashIntro'
 
@@ -19,17 +20,26 @@ function mockPlans() {
   )
 }
 
+function renderApp() {
+  return render(
+    <AuthProvider>
+      <App />
+    </AuthProvider>,
+  )
+}
+
 describe('abertura do TrainingBook', () => {
   afterEach(() => {
     vi.useRealTimers()
     vi.restoreAllMocks()
+    localStorage.clear()
     sessionStorage.clear()
   })
 
-  it('mostra o vídeo de abertura na primeira sessão', async () => {
+  it('mostra o vídeo de abertura na primeira instalação', async () => {
     mockPlans()
 
-    render(<App />)
+    renderApp()
 
     expect(await screen.findByRole('dialog', { name: 'Abertura do TrainingBook' })).toBeInTheDocument()
     const video = document.querySelector('video.splash-video')
@@ -48,18 +58,18 @@ describe('abertura do TrainingBook', () => {
     mockPlans()
     const user = userEvent.setup()
 
-    render(<App />)
+    renderApp()
     await user.click(await screen.findByRole('dialog', { name: 'Abertura do TrainingBook' }))
 
     expect(screen.queryByRole('dialog', { name: 'Abertura do TrainingBook' })).not.toBeInTheDocument()
-    expect(sessionStorage.getItem(SPLASH_SESSION_KEY)).toBe('1')
+    expect(localStorage.getItem(SPLASH_SEEN_KEY)).toBe('1')
   })
 
   it('faz o fade e revela o app quando o vídeo termina', async () => {
     vi.useFakeTimers()
     mockPlans()
 
-    render(<App />)
+    renderApp()
     const video = document.querySelector('video.splash-video')
     expect(video).toBeInstanceOf(HTMLVideoElement)
 
@@ -71,14 +81,14 @@ describe('abertura do TrainingBook', () => {
     })
 
     expect(screen.queryByRole('dialog', { name: 'Abertura do TrainingBook' })).not.toBeInTheDocument()
-    expect(sessionStorage.getItem(SPLASH_SESSION_KEY)).toBe('1')
+    expect(localStorage.getItem(SPLASH_SEEN_KEY)).toBe('1')
   })
 
   it('encerra o splash pelo timeout de segurança', async () => {
     vi.useFakeTimers()
     mockPlans()
 
-    render(<App />)
+    renderApp()
     expect(screen.getByRole('dialog', { name: 'Abertura do TrainingBook' })).toBeInTheDocument()
 
     await act(async () => {
@@ -86,13 +96,13 @@ describe('abertura do TrainingBook', () => {
     })
 
     expect(screen.queryByRole('dialog', { name: 'Abertura do TrainingBook' })).not.toBeInTheDocument()
-    expect(sessionStorage.getItem(SPLASH_SESSION_KEY)).toBe('1')
+    expect(localStorage.getItem(SPLASH_SEEN_KEY)).toBe('1')
   })
 
   it('fecha o splash se o vídeo falhar', async () => {
     mockPlans()
 
-    render(<App />)
+    renderApp()
     const video = await screen.findByRole('dialog', { name: 'Abertura do TrainingBook' }).then(() =>
       document.querySelector('video.splash-video'),
     )
@@ -101,7 +111,7 @@ describe('abertura do TrainingBook', () => {
     fireEvent.error(video as HTMLVideoElement)
 
     expect(screen.queryByRole('dialog', { name: 'Abertura do TrainingBook' })).not.toBeInTheDocument()
-    expect(sessionStorage.getItem(SPLASH_SESSION_KEY)).toBe('1')
+    expect(localStorage.getItem(SPLASH_SEEN_KEY)).toBe('1')
   })
 
   it('mostra só o Bem-vindo curto quando o movimento reduzido está ativo', async () => {
@@ -121,7 +131,7 @@ describe('abertura do TrainingBook', () => {
         }) as MediaQueryList,
     )
 
-    render(<App />)
+    renderApp()
 
     expect(screen.getByText('Bem-vindo')).toBeInTheDocument()
     expect(document.querySelector('video.splash-video')).not.toBeInTheDocument()
@@ -138,13 +148,13 @@ describe('abertura do TrainingBook', () => {
     expect(screen.queryByRole('dialog', { name: 'Abertura do TrainingBook' })).not.toBeInTheDocument()
   })
 
-  it('não repete o splash quando a sessão já exibiu a abertura', async () => {
-    sessionStorage.setItem(SPLASH_SESSION_KEY, '1')
+  it('não repete o splash depois da primeira abertura, mesmo em outra sessão', async () => {
+    localStorage.setItem(SPLASH_SEEN_KEY, '1')
     mockPlans()
 
-    render(<App />)
+    renderApp()
 
     expect(screen.queryByRole('dialog', { name: 'Abertura do TrainingBook' })).not.toBeInTheDocument()
-    expect(await screen.findByRole('heading', { name: 'Planos' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument()
   })
 })

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-export const SPLASH_SESSION_KEY = 'trainingbook.splash.v1'
+export const SPLASH_SEEN_KEY = 'trainingbook.splash.seen.v1'
 export const SPLASH_FADE_MS = 300
 export const SPLASH_FALLBACK_MS = 3800
 export const SPLASH_REDUCED_MS = 700
@@ -9,7 +9,7 @@ export const SPLASH_VIDEO_POSTER =
 
 export function hasSeenSplash() {
   try {
-    return sessionStorage.getItem(SPLASH_SESSION_KEY) === '1'
+    return localStorage.getItem(SPLASH_SEEN_KEY) === '1'
   } catch {
     return false
   }
@@ -17,9 +17,9 @@ export function hasSeenSplash() {
 
 export function markSplashSeen() {
   try {
-    sessionStorage.setItem(SPLASH_SESSION_KEY, '1')
+    localStorage.setItem(SPLASH_SEEN_KEY, '1')
   } catch {
-    // A sessão segue sem o splash se o armazenamento não estiver disponível.
+    // O app segue sem gravar a abertura se o armazenamento não estiver disponível.
   }
 }
 
